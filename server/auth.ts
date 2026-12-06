@@ -4,17 +4,36 @@ import bcrypt from "bcryptjs"
 import { supabase, isSupabaseConfigured } from "./supabase"
 import { query } from "./db"
 
-const JWT_SECRET = process.env.AUTH_SECRET || ""
+// Lazy validation: we do NOT throw at module load time. This allows the Express
+// server and Vercel serverless function to import and load, even when AUTH_SECRET
+// is missing in the environment. The error surfaces on the first request that
+// requires JWT operations (login, register, token refresh).
+let jwtSecretValidated = false
+let jwtSecretError: Error | null = null
 
-if (!JWT_SECRET) {
-  // Fail securely: never fall back to a hardcoded signing secret.
-  throw new Error(
-    "AUTH_SECRET is not configured. Set a strong random AUTH_SECRET in the environment before starting FreshCart."
-  )
+function ensureJWTSecret() {
+  if (jwtSecretValidated) return
+  jwtSecretValidated = true
+
+  const JWT_SECRET = process.env.AUTH_SECRET || ""
+
+  if (!JWT_SECRET) {
+    jwtSecretError = new Error(
+      "AUTH_SECRET is not configured. Set a strong random AUTH_SECRET in the environment before starting FreshCart."
+    )
+  }
+
+  if (process.env.NODE_ENV === "production" && JWT_SECRET.length < 32) {
+    if (!jwtSecretError) jwtSecretError = new Error("AUTH_SECRET must be at least 32 characters in production.")
+  }
+
+  if (jwtSecretError) throw jwtSecretError
 }
 
-if (process.env.NODE_ENV === "production" && JWT_SECRET.length < 32) {
-  throw new Error("AUTH_SECRET must be at least 32 characters in production.")
+// Helper to get JWT secret (validated)
+function getJWTSecret(): string {
+  ensureJWTSecret()
+  return process.env.AUTH_SECRET || ""
 }
 
 export interface AuthUser {
@@ -46,9 +65,11 @@ export async function comparePassword(plainText: string, hash: string): Promise<
 }
 
 export function generateToken(user: AuthUser): string {
+  // Validate JWT_SECRET lazily on first token generation
+  ensureJWTSecret()
   // Only identity is signed. Role and status are re-read from the database on
   // every request so a stale token cannot retain escalated privileges.
-  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: "7d" })
+  return jwt.sign({ id: user.id, email: user.email }, getJWTSecret(), { expiresIn: "7d" })
 }
 
 /**
@@ -85,7 +106,7 @@ async function loadAuthoritativeUser(id: string, email?: string): Promise<AuthUs
 export async function resolveAuthUser(token: string): Promise<AuthUser | null> {
   // 1. Local JWT issued by the FreshCart backend.
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as any
+    const decoded = jwt.verify(token, getJWTSecret()) as any
     if (decoded && typeof decoded.id === "string") {
       // Fail closed if the database is unreachable: do not trust token claims.
       return await loadAuthoritativeUser(decoded.id, decoded.email)
