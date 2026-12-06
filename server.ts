@@ -115,6 +115,13 @@ export async function createApp() {
 
 async function startServer() {
   const app = await createApp()
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    })
+    app.use(vite.middlewares)
+  }
   const server = app.listen(PORT, HOST, () => {
     console.log(`🛒 FreshCart server running on http://${HOST}:${PORT}`)
   })
