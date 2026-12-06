@@ -23,7 +23,10 @@ import { adminRouter } from "./server/routes/adminRoutes"
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || "127.0.0.1"
 
-async function startServer() {
+// Exported for Vercel serverless entry point
+// Creates an Express app configured with all API routes
+// Static file serving is handled by Vercel CDN, not Express
+export async function createApp() {
   const app = express()
 
   // Database initialization is a hard prerequisite. Never report readiness if
@@ -32,7 +35,7 @@ async function startServer() {
     await runMigrations()
   } catch (err) {
     console.error("❌ Database initialization failed. Server will not start.", err)
-    process.exit(1)
+    throw err
   }
 
   app.disable("x-powered-by")
@@ -87,19 +90,9 @@ async function startServer() {
     res.status(404).json({ error: "API route not found" })
   })
 
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    })
-    app.use(vite.middlewares)
-  } else {
-    const distPath = path.join(process.cwd(), "dist")
-    app.use(express.static(distPath, { index: false }))
-    app.get("*all", (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"))
-    })
-  }
+  // NOTE: Static file serving is handled by Vercel CDN, NOT Express.
+  // The vercel.json routes catch-all to dist/index.html for the frontend.
+  // This prevents conflicts and lets Vercel optimize file delivery.
 
   // Central error handler: never leak internals, never crash silently.
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -108,6 +101,11 @@ async function startServer() {
     res.status(err?.status || 500).json({ error: "Internal server error" })
   })
 
+  return app
+}
+
+async function startServer() {
+  const app = await createApp()
   const server = app.listen(PORT, HOST, () => {
     console.log(`🛒 FreshCart server running on http://${HOST}:${PORT}`)
   })
@@ -120,7 +118,10 @@ async function startServer() {
   process.on("SIGINT", shutdown)
 }
 
-startServer().catch((err) => {
-  console.error("❌ Failed to start server:", err)
-  process.exit(1)
-})
+// When run directly with `node server.ts` or `tsx server.ts`, start the server
+if (import.meta.url === `file://${process.argv[1]}`) {
+  startServer().catch((err) => {
+    console.error("❌ Failed to start server:", err)
+    process.exit(1)
+  })
+}
