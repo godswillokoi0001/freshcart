@@ -8,6 +8,7 @@ import { Label } from "@components/ui/Label"
 import { Switch } from "@components/ui/Switch"
 import { AddressCard } from "@components/customer/AddressCard"
 import { OrderStatusBadge } from "@components/shared/StatusBadges"
+import { PageHeader } from "@components/shared/PageHeader"
 import { useAuth } from "@context/AuthContext"
 import { useOrders } from "@context/OrdersContext"
 import { useWishlist } from "@context/WishlistContext"
@@ -121,39 +122,33 @@ export function AccountPage() {
 
   return (
     <div>
-      <header className="border-b border-fc-cream-200 bg-fc-cream">
-        <div className="container py-8 sm:py-10">
-          <nav className="mb-4 flex items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
-            <Link to="/" className="hover:text-fc-earth">Home</Link>
-            <span className="text-navy-300">/</span>
-            <span className="font-semibold text-fc-earth">Account</span>
-          </nav>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 items-center justify-center bg-fc-earth font-display text-[17px] italic text-fc-cream">
-                {initials}
-              </span>
-              <div>
-                <h1 className="text-[22px] font-bold tracking-tight text-fc-earth sm:text-[26px]">{profile.name}</h1>
-                <p className="mt-0.5 text-[12px] text-fc-smoke">{profile.email}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => { signOut(); navigate("/") }}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-navy-500 transition-colors hover:text-danger-600"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Sign out
-            </button>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center bg-fc-earth font-display text-[15px] italic text-fc-cream">
+              {initials}
+            </span>
+            {profile.name}
+          </span>
+        }
+        description={profile.email}
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "Account" }]}
+        actions={
+          <button
+            type="button"
+            onClick={() => { signOut(); navigate("/") }}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-navy-500 transition-colors hover:text-danger-600"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Sign out
+          </button>
+        }
+      />
 
       <div className="container py-8">
         <div className="grid gap-8 lg:grid-cols-[212px_1fr]">
           {/* Section nav */}
-          <aside>
-            <nav className="lg:sticky lg:top-28" aria-label="Account sections">
+          <aside className="min-w-0">
+            <nav className="min-w-0 lg:sticky lg:top-28" aria-label="Account sections">
               <ul className="flex gap-1 overflow-x-auto border-b border-fc-cream-200 pb-0 lg:flex-col lg:gap-0 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6 scrollbar-hide">
                 {tabs.map((t) => (
                   <li key={t.id} className="shrink-0">
