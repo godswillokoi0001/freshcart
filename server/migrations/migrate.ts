@@ -6,6 +6,22 @@ import { ensureStorageBuckets } from "../supabase"
 
 const MIGRATIONS_DIR = path.join(process.cwd(), "server", "migrations")
 
+// Fallback paths for Vercel serverless environment where includeFiles may place
+// files at a different location.
+const MIGRATIONS_DIR_FALLBACKS = [
+  path.join(process.cwd(), "migrations"),
+  path.join(process.cwd(), "dist", "server", "migrations"),
+  path.join(process.cwd(), "dist", "migrations"),
+]
+
+function resolveMigrationsDir(): string {
+  if (fs.existsSync(MIGRATIONS_DIR)) return MIGRATIONS_DIR
+  for (const fallback of MIGRATIONS_DIR_FALLBACKS) {
+    if (fs.existsSync(fallback)) return fallback
+  }
+  return MIGRATIONS_DIR // default, will fail later with clear error
+}
+
 interface MigrationFile {
   id: string
   filePath: string
@@ -13,19 +29,25 @@ interface MigrationFile {
 
 function listMigrations(): MigrationFile[] {
   const migrations: MigrationFile[] = []
+  const dir = resolveMigrationsDir()
+
+  if (!fs.existsSync(dir)) {
+    console.warn(`⚠️ Migrations directory not found: ${dir}. Skipping migrations.`)
+    return migrations
+  }
 
   // schema.sql is the baseline schema (migration 001).
-  const schemaPath = path.join(MIGRATIONS_DIR, "schema.sql")
+  const schemaPath = path.join(dir, "schema.sql")
   if (fs.existsSync(schemaPath)) {
     migrations.push({ id: "001_schema.sql", filePath: schemaPath })
   }
 
   const files = fs
-    .readdirSync(MIGRATIONS_DIR)
+    .readdirSync(dir)
     .filter((f) => /^\d{3}_.*\.sql$/.test(f) && f !== "001_schema.sql")
     .sort()
 
-  for (const file of files) migrations.push({ id: file, filePath: path.join(MIGRATIONS_DIR, file) })
+  for (const file of files) migrations.push({ id: file, filePath: path.join(dir, file) })
   return migrations
 }
 
