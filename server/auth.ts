@@ -116,7 +116,7 @@ export async function resolveAuthUser(token: string): Promise<AuthUser | null> {
   }
 
   // 2. Supabase Auth access token.
-  if (!isSupabaseConfigured()) return null
+  if (!isSupabaseConfigured) return null
   try {
     const { data, error } = await supabase.auth.getUser(token)
     if (error || !data?.user?.id) return null

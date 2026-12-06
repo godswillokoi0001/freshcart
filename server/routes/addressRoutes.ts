@@ -79,7 +79,7 @@ addressRouter.put("/:id", authenticateToken, async (req: Request, res: Response)
   const client = await getClient()
   try {
     const userId = req.user!.id
-    const { id } = req.params
+    const id = String(req.params.id)
     const { label, fullName, phone, line1, line2, city, state, isDefault } = req.body || {}
 
     await client.query("BEGIN")
@@ -126,7 +126,7 @@ addressRouter.post("/:id/default", authenticateToken, async (req: Request, res: 
   const client = await getClient()
   try {
     const userId = req.user!.id
-    const { id } = req.params
+    const id = String(req.params.id)
 
     await client.query("BEGIN")
 
@@ -156,7 +156,7 @@ addressRouter.delete("/:id", authenticateToken, async (req: Request, res: Respon
   const client = await getClient()
   try {
     const userId = req.user!.id
-    const { id } = req.params
+    const id = String(req.params.id)
 
     await client.query("BEGIN")
 

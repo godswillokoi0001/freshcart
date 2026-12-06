@@ -51,7 +51,7 @@ async function loadOrderForUpdate(client: any, id: string) {
 warehouseRouter.post("/orders/:id/start-prep", authenticateToken, requireRole("admin", "staff"), async (req: Request, res: Response) => {
   const client = await getClient()
   try {
-    const { id } = req.params
+    const id = String(req.params.id)
     await client.query("BEGIN")
     const order = await loadOrderForUpdate(client, id)
     if (!order) {
@@ -86,7 +86,7 @@ warehouseRouter.post("/orders/:id/start-prep", authenticateToken, requireRole("a
 warehouseRouter.post("/orders/:id/pack", authenticateToken, requireRole("admin", "staff"), async (req: Request, res: Response) => {
   const client = await getClient()
   try {
-    const { id } = req.params
+    const id = String(req.params.id)
     const { items } = req.body || {}
 
     await client.query("BEGIN")
@@ -165,7 +165,7 @@ warehouseRouter.post("/orders/:id/pack", authenticateToken, requireRole("admin",
 warehouseRouter.post("/orders/:id/ready-dispatch", authenticateToken, requireRole("admin", "staff"), async (req: Request, res: Response) => {
   const client = await getClient()
   try {
-    const { id } = req.params
+    const id = String(req.params.id)
     await client.query("BEGIN")
     const order = await loadOrderForUpdate(client, id)
     if (!order) {
