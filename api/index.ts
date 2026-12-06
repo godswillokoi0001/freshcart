@@ -14,14 +14,15 @@ export default async function handler(req: any, res: any) {
       if (err) {
         console.error("Express handle error:", err)
         if (!res.headersSent) {
-          res.status(500).json({ error: "Internal server error" })
+          res.status(500).json({ error: "Internal server error", details: err?.message })
         }
       }
     })
   } catch (error: any) {
     console.error("❌ Vercel serverless function error:", error)
+    console.error("Stack:", error?.stack)
     if (!res.headersSent) {
-      res.status(500).json({ error: "Internal server error" })
+      res.status(500).json({ error: "Internal server error", details: error?.message })
     }
   }
 }
