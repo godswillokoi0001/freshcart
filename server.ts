@@ -1,6 +1,7 @@
 import express from "express"
 import path from "path"
 import { createServer as createViteServer } from "vite"
+import { createServer as createHttpServer } from "node:http"
 import { runMigrations } from "./server/migrations/migrate"
 import { query } from "./server/db"
 import { authRouter } from "./server/routes/authRoutes"
@@ -115,14 +116,15 @@ export async function createApp() {
 
 async function startServer() {
   const app = await createApp()
+  const httpServer = createHttpServer(app)
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: { server: httpServer } },
       appType: "spa",
     })
     app.use(vite.middlewares)
   }
-  const server = app.listen(PORT, HOST, () => {
+  const server = httpServer.listen(PORT, HOST, () => {
     console.log(`🛒 FreshCart server running on http://${HOST}:${PORT}`)
   })
 
