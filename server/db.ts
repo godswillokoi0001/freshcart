@@ -2,7 +2,7 @@ import { Pool } from "pg"
 import type { PoolConfig, QueryResult, QueryResultRow } from "pg"
 
 function getDbConfig(): PoolConfig {
-  const raw = process.env.DATABASE_URL || ""
+  const raw = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL || ""
   const isPostgresUrl = raw.startsWith("postgresql://") || raw.startsWith("postgres://")
   if (!isPostgresUrl) {
     return { connectionString: raw }
@@ -21,7 +21,7 @@ function getDbConfig(): PoolConfig {
   const rawPassword = userPassPart.slice(colonIdx + 1)
   const password = rawPassword // pass directly — pool accepts it as a string, not a URL
 
-  const hostPart = raw.slice(lastAt + 1)
+  const hostPart = raw.slice(lastAt + 1).split("?")[0]
   const slashIdx = hostPart.indexOf("/")
   const hostAndPort = slashIdx !== -1 ? hostPart.slice(0, slashIdx) : hostPart
   const database = slashIdx !== -1 ? hostPart.slice(slashIdx + 1) : "postgres"
