@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Link, useParams } from "react-router-dom"
-import { ChevronRight, Heart, ShoppingCart, Truck, RotateCcw, ShieldCheck, Minus, Plus } from "lucide-react"
-import { Button } from "@components/ui/Button"
+import { ChevronRight, Heart, ShoppingBag, Truck, RotateCcw, ShieldCheck, Minus, Plus } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/ui/Tabs"
 import { EmptyState } from "@components/ui/EmptyState"
 import { ProductImage } from "@components/shared/ProductImage"
@@ -9,8 +8,6 @@ import { RatingStars } from "@components/shared/RatingStars"
 import { StockStatusBadge } from "@components/shared/StatusBadges"
 import { ReviewCard } from "@components/customer/ReviewCard"
 import { ProductCard } from "@components/customer/ProductCard"
-import { productBySlug, products } from "@data/products"
-import { reviewsForProduct } from "@data/reviews"
 import { formatNaira, discountPercent } from "@lib/format"
 import { useCart } from "@context/CartContext"
 import { useWishlist } from "@context/WishlistContext"
@@ -19,42 +16,55 @@ import { cn } from "@lib/utils"
 
 export function ProductPage() {
   const { product } = useParams()
-  const data = productBySlug(product ?? "")
+  const { api } = useApi()
+  const [productData, setProductData] = useState<any>(null)
+  const [reviewsList, setReviewsList] = useState<Review[]>([])
+  const [related, setRelated] = useState<any[]>([])
   const [qty, setQty] = React.useState(1)
-  const { addItem } = useCart()
+  const { addItem, setQuantity, getQuantity } = useCart()
   const { has, toggle } = useWishlist()
 
-  const [reviewsList, setReviewsList] = React.useState<Review[]>(() =>
-    data ? reviewsForProduct(data.id) : []
-  )
-  const [showReviewForm, setShowReviewForm] = React.useState(false)
-  const [newReviewRating, setNewReviewRating] = React.useState(5)
-  const [newReviewTitle, setNewReviewTitle] = React.useState("")
-  const [newReviewComment, setNewReviewComment] = React.useState("")
-  const [newReviewName, setNewReviewName] = React.useState("")
-  const [selectedImage, setSelectedImage] = React.useState(() => data?.imageUrl || "")
-
   React.useEffect(() => {
-    if (data) {
-      setSelectedImage(data.imageUrl)
-      setReviewsList(reviewsForProduct(data.id))
+    const init = async () => {
+      try {
+        // Fetch product by slug from API
+        const prodRes = await api.productApi.getBySlug(product ?? "")
+        setProductData(prodRes.product || null)
+
+        // Fetch reviews for this product
+        const revRes = await api.reviewApi.listByProduct(prodRes.product?.id || "")
+        setReviewsList(revRes.reviews || [])
+
+        // Fetch related products from same category
+        if (prodRes.product?.categoryId) {
+          const relRes = await api.productApi.list({ categoryId: prodRes.product.categoryId, limit: 5 })
+          setRelated(relRes.products || [])
+        }
+      } catch (err) {
+        console.warn("Product page data fetch failed:", err)
+      }
     }
-  }, [data?.id, data?.imageUrl])
+    init()
+  }, [product, api])
+
+  const data = productData
 
   if (!data) {
     return (
       <div className="container py-16">
         <EmptyState
-          icon={ShoppingCart}
-          title="Product not found"
-          description="This product may have been removed or is no longer available."
-          action={{ label: "Back to shop", href: "/shop" }}
+          icon={ShoppingBag}
+          title="We couldn't find that product."
+          description="It may have sold out for the season or been removed from the shelf."
+          action={{ label: "Back to the shop", href: "/shop" }}
         />
       </div>
     )
   }
 
   const discount = discountPercent(data.price, data.compareAtPrice)
+  const outOfStock = data.stockStatus === "OUT_OF_STOCK"
+  const inCartQty = getQuantity(data.id)
 
   const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -78,57 +88,53 @@ export function ProductPage() {
     setShowReviewForm(false)
   }
 
-  const related = products
-    .filter((p) => p.categoryId === data.categoryId && p.id !== data.id)
-    .slice(0, 5)
-  const outOfStock = data.stockStatus === "OUT_OF_STOCK"
-
-  const galleryImages = data.images && data.images.length > 0
-    ? data.images
-    : [data.imageUrl]
+  const galleryImages = data.images && data.images.length > 0 ? data.images : [data.imageUrl]
 
   return (
-    <div className="container py-8">
-      <nav className="mb-6 flex flex-wrap items-center gap-1 text-sm text-navy-500" aria-label="Breadcrumb">
-        <Link to="/" className="hover:text-fresh-700">Home</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link to="/shop" className="hover:text-fresh-700">Shop</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link to={`/categories/${data.categoryId}`} className="hover:text-fresh-700">{data.categoryName}</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="max-w-[16rem] truncate font-medium text-navy-900">{data.name}</span>
+    <div className="container py-6 sm:py-8">
+      <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
+        <Link to="/" className="hover:text-fc-earth">Home</Link>
+        <ChevronRight className="h-3 w-3 text-navy-300" />
+        <Link to="/shop" className="hover:text-fc-earth">Shop</Link>
+        <ChevronRight className="h-3 w-3 text-navy-300" />
+        <Link to={`/categories/${data.categoryId}`} className="hover:text-fc-earth">{data.categoryName}</Link>
+        <ChevronRight className="h-3 w-3 text-navy-300" />
+        <span className="max-w-[14rem] truncate font-semibold text-fc-earth">{data.name}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div>
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+        {/* Gallery */}
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="overflow-hidden bg-fc-cream">
             <ProductImage
               productName={data.name}
               categoryName={data.categoryName}
               imageUrl={selectedImage}
-              className="aspect-square w-full object-cover"
+              className="aspect-square w-full"
               size="xl"
             />
           </div>
           {galleryImages.length > 1 && (
-            <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {galleryImages.map((img, i) => (
                 <button
                   type="button"
                   key={i}
                   onClick={() => setSelectedImage(img)}
+                  aria-label={`View image ${i + 1}`}
+                  aria-pressed={selectedImage === img}
                   className={cn(
-                    "relative h-16 w-16 overflow-hidden rounded-xl border-2 transition-all",
+                    "h-16 w-16 overflow-hidden border transition-all",
                     selectedImage === img
-                      ? "border-emerald-600 ring-2 ring-emerald-600/30"
-                      : "border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300"
+                      ? "border-fc-earth ring-1 ring-fc-earth"
+                      : "border-fc-cream-200 opacity-70 hover:opacity-100"
                   )}
                 >
                   <ProductImage
                     productName={data.name}
                     categoryName={data.categoryName}
                     imageUrl={img}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full"
                     size="sm"
                   />
                 </button>
@@ -137,232 +143,282 @@ export function ProductPage() {
           )}
         </div>
 
+        {/* Purchase panel */}
         <div>
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium uppercase tracking-wide text-navy-400">{data.brand}</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-fc-leaf">{data.brand}</p>
+            <span className="h-2.5 w-px bg-fc-cream-200" />
             <StockStatusBadge status={data.stockStatus} />
           </div>
-          <h1 className="mt-1 text-2xl font-bold text-navy-900 sm:text-3xl">{data.name}</h1>
-          <p className="mt-1 text-sm text-navy-500">{data.unit}</p>
-          <div className="mt-2 flex items-center gap-2">
+
+          <h1
+            className="mt-3 font-bold leading-[1.1] tracking-[-0.025em] text-fc-earth"
+            style={{ fontSize: "clamp(1.7rem, 3vw, 2.25rem)" }}
+          >
+            {data.name}
+          </h1>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <RatingStars rating={data.rating} showValue count={data.reviewCount} />
-            <a href="#reviews" className="text-sm text-fresh-700 hover:underline">
+            <a href="#reviews" className="text-[11px] font-semibold text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth">
               Read reviews
             </a>
+            <span className="text-[11px] text-navy-400">SKU {data.sku}</span>
           </div>
 
-          <div className="mt-4 flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-navy-900">{formatNaira(data.price)}</span>
+          <div className="mt-6 flex flex-wrap items-baseline gap-3 border-y border-fc-cream-200 py-5">
+            <span className="tnum text-[30px] font-bold leading-none tracking-tight text-fc-earth">
+              {formatNaira(data.price)}
+            </span>
+            <span className="text-[13px] text-fc-smoke">/ {data.unit}</span>
             {data.compareAtPrice && (
               <>
-                <span className="text-lg text-navy-400 line-through">{formatNaira(data.compareAtPrice)}</span>
-                <span className="rounded-full bg-danger-50 px-2 py-0.5 text-sm font-semibold text-danger-600">
-                  {discount}% OFF
+                <span className="tnum text-[14px] text-navy-400 line-through">{formatNaira(data.compareAtPrice)}</span>
+                <span className="bg-fc-market px-2 py-0.5 text-[10px] font-bold text-white">
+                  SAVE {discount}%
                 </span>
               </>
             )}
           </div>
 
-          <p className="mt-4 leading-relaxed text-navy-600">{data.description}</p>
+          <p className="mt-5 max-w-prose text-[14px] leading-relaxed text-navy-600">{data.description}</p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center rounded-md border border-navy-200">
+          {data.stock > 0 && data.stock <= 10 && !outOfStock && (
+            <p className="mt-4 flex items-center gap-1.5 text-[12px] font-semibold text-warning-700">
+              Only {data.stock} left in this batch — order soon.
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-stretch gap-2.5">
+            <div className="inline-flex items-center border border-navy-300 bg-white">
               <button
                 type="button"
                 aria-label="Decrease quantity"
-                className="flex h-11 w-11 items-center justify-center rounded-l-md text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                className="flex h-12 w-11 items-center justify-center text-navy-600 transition-colors hover:bg-fc-cream disabled:opacity-30"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 disabled={qty <= 1 || outOfStock}
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="w-12 text-center text-sm font-semibold text-navy-900">{qty}</span>
+              <span className="tnum w-10 text-center text-[13px] font-bold text-fc-earth">{qty}</span>
               <button
                 type="button"
                 aria-label="Increase quantity"
-                className="flex h-11 w-11 items-center justify-center rounded-r-md text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                className="flex h-12 w-11 items-center justify-center text-navy-600 transition-colors hover:bg-fc-cream disabled:opacity-30"
                 onClick={() => setQty((q) => Math.min(data.stock, q + 1))}
                 disabled={qty >= data.stock || outOfStock}
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
-            <Button size="lg" className="flex-1" disabled={outOfStock} onClick={() => addItem(data, qty)}>
-              <ShoppingCart className="h-5 w-5" />
-              {outOfStock ? "Out of stock" : "Add to Cart"}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              aria-label={has(data.id) ? "Remove from wishlist" : "Save to wishlist"}
-              onClick={() => toggle(data)}
+
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={() => {
+                if (inCartQty > 0) setQuantity(data.id, inCartQty + qty)
+                else addItem(data, qty)
+              }}
+              className="flex h-12 min-w-[160px] flex-1 items-center justify-center gap-2 bg-fc-earth px-6 text-[12px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-market disabled:cursor-not-allowed disabled:bg-navy-300"
             >
-              <Heart className={cn("h-5 w-5", has(data.id) && "fill-danger-500 text-danger-500")} />
-            </Button>
+              <ShoppingBag className="h-4 w-4" />
+              {outOfStock ? "Sold out" : inCartQty > 0 ? "Add more to cart" : "Add to cart"}
+            </button>
+
+            <button
+              type="button"
+              aria-label={has(data.id) ? "Remove from wishlist" : "Save to wishlist"}
+              aria-pressed={has(data.id)}
+              onClick={() => toggle(data)}
+              className="flex h-12 w-12 items-center justify-center border border-navy-300 text-fc-earth transition-colors hover:border-fc-earth hover:bg-fc-cream"
+            >
+              <Heart className={cn("h-4 w-4", has(data.id) && "fill-fc-market text-fc-market")} />
+            </button>
           </div>
-          {data.stockStatus === "LOW_STOCK" && (
-            <p className="mt-3 text-sm font-medium text-warning-600">
-              Only {data.stock} left in stock — order soon.
+
+          {inCartQty > 0 && (
+            <p className="mt-2.5 text-[11px] text-fc-smoke">
+              {inCartQty} already in your cart ·{" "}
+              <Link to="/cart" className="font-semibold text-fc-earth underline underline-offset-2">View cart</Link>
             </p>
           )}
 
-          <div className="mt-6 space-y-3 rounded-lg border border-navy-200 bg-navy-50 p-4">
-            <div className="flex items-start gap-3 text-sm">
-              <Truck className="mt-0.5 h-4 w-4 shrink-0 text-fresh-700" />
-              <p className="text-navy-600">
-                <span className="font-semibold text-navy-900">Same-day delivery</span> — order before 2 PM for delivery today, 7 days a week.
-              </p>
-            </div>
-            <div className="flex items-start gap-3 text-sm">
-              <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-fresh-700" />
-              <p className="text-navy-600">
-                <span className="font-semibold text-navy-900">Freshness guarantee</span> — not happy with the quality? We refund or replace.
-              </p>
-            </div>
-            <div className="flex items-start gap-3 text-sm">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-fresh-700" />
-              <p className="text-navy-600">
-                <span className="font-semibold text-navy-900">Free delivery</span> on orders over ₦50,000.
-              </p>
-            </div>
+          <div className="mt-7 divide-y divide-fc-cream-200 border-t border-fc-cream-200">
+            {[
+              { icon: Truck, title: "Same-day delivery", copy: "Order before 2 PM, Monday to Saturday, across Lagos." },
+              { icon: RotateCcw, title: "Freshness guarantee", copy: "Not up to standard? We replace or refund at the door." },
+              { icon: ShieldCheck, title: "Secure payment", copy: "Card, bank transfer, or cash on delivery." },
+            ].map((row) => (
+              <div key={row.title} className="flex items-start gap-3 py-3.5">
+                <row.icon className="mt-0.5 h-4 w-4 shrink-0 text-fc-leaf" strokeWidth={1.6} />
+                <div>
+                  <p className="text-[12px] font-bold text-fc-earth">{row.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-fc-smoke">{row.copy}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      <Tabs defaultValue="information" className="mt-10">
+      {/* Detail tabs */}
+      <Tabs defaultValue="information" className="mt-12">
         <TabsList>
-          <TabsTrigger value="information">Product Information</TabsTrigger>
-          <TabsTrigger value="delivery">Delivery & Returns</TabsTrigger>
+          <TabsTrigger value="information">Product information</TabsTrigger>
+          <TabsTrigger value="delivery">Delivery &amp; returns</TabsTrigger>
           <TabsTrigger value="reviews" id="reviews">Reviews ({reviewsList.length})</TabsTrigger>
         </TabsList>
-        <TabsContent value="information" className="mt-4">
-          <div className="rounded-lg border border-navy-200 p-6">
-            <dl className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
-              {data.details.map((d) => (
-                <div key={d.label} className="flex justify-between gap-4 border-b border-navy-100 pb-2 last:border-b-0 sm:border-b">
-                  <dt className="text-sm font-medium text-navy-500">{d.label}</dt>
-                  <dd className="text-right text-sm font-medium text-navy-900">{d.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </TabsContent>
-        <TabsContent value="delivery" className="mt-4">
-          <div className="rounded-lg border border-navy-200 p-6 text-sm leading-relaxed text-navy-600">
-            <h3 className="mb-2 font-semibold text-navy-900">Delivery</h3>
-            <p>
-              We deliver across Lagos daily with express slots (2 hours) and scheduled slots (morning, afternoon,
-              evening). Orders above ₦50,000 qualify for free standard delivery.
-            </p>
-            <h3 className="mb-2 mt-5 font-semibold text-navy-900">Returns</h3>
-            <p>
-              Fresh items can be returned at the point of delivery if they don't meet our freshness standard.
-              Sealed pantry items can be returned within 24 hours unopened. Contact support from your order page
-              to arrange a pickup or refund.
-            </p>
-          </div>
-        </TabsContent>
-        <TabsContent value="reviews" className="mt-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
-              <div className="flex items-center gap-4">
-                <div className="text-center">
-                  <p className="text-4xl font-extrabold text-slate-900">{data.rating.toFixed(1)}</p>
-                  <RatingStars rating={data.rating} className="mt-1" />
-                  <p className="mt-1 text-xs text-slate-500">{reviewsList.length} verified reviews</p>
-                </div>
+
+        <TabsContent value="information">
+          <dl className="grid max-w-3xl gap-x-12 sm:grid-cols-2">
+            {data.details.map((d) => (
+              <div key={d.label} className="flex justify-between gap-4 border-b border-fc-cream-200 py-3">
+                <dt className="text-[12px] text-fc-smoke">{d.label}</dt>
+                <dd className="text-right text-[12px] font-semibold text-fc-earth">{d.value}</dd>
               </div>
-              <Button
-                variant={showReviewForm ? "outline" : "default"}
-                onClick={() => setShowReviewForm(!showReviewForm)}
-              >
-                {showReviewForm ? "Cancel Review" : "Write a Customer Review"}
-              </Button>
+            ))}
+          </dl>
+        </TabsContent>
+
+        <TabsContent value="delivery">
+          <div className="max-w-2xl space-y-5 text-[13px] leading-relaxed text-navy-600">
+            <div>
+              <h3 className="text-[13px] font-bold text-fc-earth">Delivery</h3>
+              <p className="mt-1.5">
+                We deliver across Lagos daily with express (two-hour) and scheduled windows.
+                Orders above ₦50,000 qualify for free standard delivery.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-[13px] font-bold text-fc-earth">Returns</h3>
+              <p className="mt-1.5">
+                Fresh items can be refused at the door if they do not meet our standard.
+                Sealed pantry goods can be returned within 24 hours, unopened. Raise either
+                from your order page and we will arrange a pickup or refund.
+              </p>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <div className="border border-fc-cream-200 bg-fc-cream/40 p-5">
+                <p className="tnum text-[40px] font-bold leading-none tracking-tight text-fc-earth">
+                  {data.rating.toFixed(1)}
+                </p>
+                <RatingStars rating={data.rating} className="mt-2" />
+                <p className="mt-2 text-[11px] text-fc-smoke">{reviewsList.length} verified reviews</p>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm(!showReviewForm)}
+                  className="mt-4 w-full border border-fc-earth py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth transition-colors hover:bg-fc-earth hover:text-fc-cream"
+                >
+                  {showReviewForm ? "Cancel" : "Write a review"}
+                </button>
+              </div>
             </div>
 
-            {showReviewForm && (
-              <form onSubmit={handleReviewSubmit} className="my-6 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5">
-                <h4 className="font-bold text-slate-900">Share your grocery experience</h4>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700">Your Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Chioma A."
-                      value={newReviewName}
-                      onChange={(e) => setNewReviewName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                    />
+            <div className="min-w-0">
+              {showReviewForm && (
+                <form onSubmit={handleReviewSubmit} className="mb-6 border border-fc-cream-200 bg-white p-5">
+                  <h4 className="text-[14px] font-bold text-fc-earth">Share your experience</h4>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="text-[11px] font-semibold text-navy-600" htmlFor="rv-name">Your name</label>
+                      <input
+                        id="rv-name"
+                        type="text"
+                        placeholder="e.g. Chioma A."
+                        value={newReviewName}
+                        onChange={(e) => setNewReviewName(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-navy-600" htmlFor="rv-rating">Rating</label>
+                      <select
+                        id="rv-rating"
+                        value={newReviewRating}
+                        onChange={(e) => setNewReviewRating(Number(e.target.value))}
+                        className={inputClass}
+                      >
+                        <option value={5}>5 — Excellent</option>
+                        <option value={4}>4 — Very good</option>
+                        <option value={3}>3 — Acceptable</option>
+                        <option value={2}>2 — Below expectations</option>
+                        <option value={1}>1 — Disappointed</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-semibold text-navy-600" htmlFor="rv-title">Headline</label>
+                      <input
+                        id="rv-title"
+                        type="text"
+                        required
+                        placeholder="e.g. Fresh, neatly packed, arrived early"
+                        value={newReviewTitle}
+                        onChange={(e) => setNewReviewTitle(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-semibold text-navy-600" htmlFor="rv-body">Review</label>
+                      <textarea
+                        id="rv-body"
+                        required
+                        rows={3}
+                        placeholder="Tell other shoppers about freshness, packaging or taste…"
+                        value={newReviewComment}
+                        onChange={(e) => setNewReviewComment(e.target.value)}
+                        className="mt-1.5 w-full border border-navy-300 bg-white px-3 py-2 text-[13px] leading-relaxed text-fc-earth outline-none transition-colors placeholder:text-navy-400 focus:border-fc-earth"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700">Rating (1 to 5 Stars)</label>
-                    <select
-                      value={newReviewRating}
-                      onChange={(e) => setNewReviewRating(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      type="submit"
+                      className="bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800"
                     >
-                      <option value={5}>5 Stars — Excellent Quality</option>
-                      <option value={4}>4 Stars — Very Good</option>
-                      <option value={3}>3 Stars — Average / Acceptable</option>
-                      <option value={2}>2 Stars — Below Expectations</option>
-                      <option value={1}>1 Star — Disappointed</option>
-                    </select>
+                      Submit review
+                    </button>
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700">Headline / Summary</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Great quality, neatly packaged and fresh"
-                      value={newReviewTitle}
-                      onChange={(e) => setNewReviewTitle(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700">Your Review</label>
-                    <textarea
-                      required
-                      rows={3}
-                      placeholder="Tell other shoppers about the freshness, packaging, or taste..."
-                      value={newReviewComment}
-                      onChange={(e) => setNewReviewComment(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-                </div>
-                <div className="mt-4 flex justify-end gap-2">
-                  <Button type="submit" size="sm">
-                    Submit Verified Review
-                  </Button>
-                </div>
-              </form>
-            )}
+                </form>
+              )}
 
-            {reviewsList.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-500">
-                No reviews yet for this product. Be the first to share your experience!
-              </p>
-            ) : (
-              <div className="mt-6 divide-y divide-slate-100">
-                {reviewsList.map((r) => (
-                  <ReviewCard key={r.id} review={r} />
-                ))}
-              </div>
-            )}
+              {reviewsList.length === 0 ? (
+                <p className="border border-dashed border-navy-200 py-10 text-center text-[13px] text-fc-smoke">
+                  No reviews yet. Be the first to write one.
+                </p>
+              ) : (
+                <div className="divide-y divide-fc-cream-200 border-t border-fc-cream-200">
+                  {reviewsList.map((r) => (
+                    <ReviewCard key={r.id} review={r} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </TabsContent>
       </Tabs>
 
       {related.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-xl font-bold text-navy-900">You may also like</h2>
-          <div className="mt-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-              {related.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
+        <section className="mt-14 border-t border-fc-cream-200 pt-10">
+          <div className="mb-5 flex items-end justify-between">
+            <h2 className="display text-fc-earth" style={{ fontSize: "clamp(1.5rem, 2.6vw, 1.9rem)" }}>
+              From the same aisle
+            </h2>
+            <Link
+              to={`/categories/${data.categoryId}`}
+              className="text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth"
+            >
+              All {data.categoryName}
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
           </div>
         </section>
       )}

@@ -4,7 +4,7 @@ import { cn } from "@lib/utils"
 interface StatCardProps {
   label: string
   value: string
-  icon: LucideIcon
+  icon?: LucideIcon
   trend?: { value: string; positive: boolean }
   hint?: string
   accent?: "fresh" | "navy" | "warning" | "danger" | "info" | "success"
@@ -13,51 +13,91 @@ interface StatCardProps {
   dark?: boolean
 }
 
-const accentMap = {
-  fresh: "bg-fresh-50 text-fresh-600",
-  navy: "bg-navy-100 text-navy-600",
-  warning: "bg-warning-50 text-warning-600",
-  danger: "bg-danger-50 text-danger-600",
-  info: "bg-sky-50 text-sky-600",
-  success: "bg-success-50 text-success-600",
+/**
+ * StatCard — editorial metric block.
+ * No coloured icon tile by default: hierarchy comes from the number.
+ * A single hairline and generous spacing keep it quiet and scannable.
+ */
+const accentRule: Record<NonNullable<StatCardProps["accent"]>, string> = {
+  fresh: "bg-fc-leaf",
+  navy: "bg-navy-400",
+  warning: "bg-warning-500",
+  danger: "bg-danger-500",
+  info: "bg-info-500",
+  success: "bg-fc-leaf",
 }
 
-const darkAccentMap = {
-  fresh: "bg-fresh-950/60 text-fresh-400 border border-fresh-800/40",
-  navy: "bg-navy-800 text-navy-200 border border-navy-700",
-  warning: "bg-warning-950/60 text-warning-400 border border-warning-800/40",
-  danger: "bg-danger-950/60 text-danger-400 border border-danger-800/40",
-  info: "bg-sky-950/60 text-sky-400 border border-sky-800/40",
-  success: "bg-success-950/60 text-success-400 border border-success-800/40",
-}
-
-export function StatCard({ label, value, icon: Icon, trend, hint, accent = "fresh", onClick, className, dark }: StatCardProps) {
+export function StatCard({
+  label,
+  value,
+  icon: Icon,
+  trend,
+  hint,
+  accent = "fresh",
+  onClick,
+  className,
+  dark,
+}: StatCardProps) {
   const Wrapper = onClick ? "button" : "div"
   return (
     <Wrapper
       className={cn(
-        "flex items-start justify-between rounded-lg border p-4 sm:p-5 text-left shadow-sm transition-all min-w-0",
-        dark ? "border-navy-800 bg-navy-900 text-white" : "border-navy-200 bg-white text-navy-900",
-        onClick && "hover:shadow-md hover:border-navy-300 w-full",
+        "group relative flex min-w-0 flex-col overflow-hidden border p-4 text-left transition-colors sm:p-5",
+        dark
+          ? "border-navy-800 bg-navy-900 text-white hover:border-navy-700"
+          : "border-fc-cream-200 bg-white text-fc-earth",
+        onClick && "hover:border-navy-300",
         className
       )}
+      style={{ borderRadius: 2 }}
       onClick={onClick}
       type={onClick ? "button" : undefined}
     >
-      <div className="min-w-0 flex-1 pr-2">
-        <p className={cn("text-xs sm:text-sm font-medium truncate", dark ? "text-navy-400" : "text-navy-500")}>{label}</p>
-        <p className={cn("mt-1 text-xl sm:text-2xl font-bold tracking-tight truncate", dark ? "text-white" : "text-navy-900")}>{value}</p>
-        {trend && (
-          <p className={cn("mt-1 text-xs font-medium truncate", trend.positive ? "text-success-500" : "text-danger-500")}>
-            {trend.positive ? "↑" : "↓"} {trend.value}
-            {hint && <span className={cn("ml-1 font-normal", dark ? "text-navy-500" : "text-navy-400")}>{hint}</span>}
-          </p>
+      <span
+        className={cn(
+          "absolute inset-x-0 top-0 h-[2px] opacity-70 transition-opacity group-hover:opacity-100",
+          accentRule[accent]
         )}
-        {hint && !trend && <p className={cn("mt-1 text-xs truncate", dark ? "text-navy-500" : "text-navy-400")}>{hint}</p>}
+      />
+      <div className="flex items-start justify-between gap-2">
+        <p
+          className={cn(
+            "text-[10px] font-bold uppercase leading-4 tracking-[0.14em]",
+            dark ? "text-navy-400" : "text-fc-smoke"
+          )}
+        >
+          {label}
+        </p>
+        {Icon && (
+          <Icon
+            className={cn("h-3.5 w-3.5 shrink-0", dark ? "text-navy-500" : "text-navy-300")}
+            strokeWidth={1.8}
+          />
+        )}
       </div>
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", dark ? darkAccentMap[accent] : accentMap[accent])}>
-        <Icon className="h-5 w-5" />
-      </span>
+      <p
+        className={cn(
+          "tnum mt-3 truncate text-[1.6rem] font-bold leading-none tracking-[-0.03em] sm:text-[1.75rem]",
+          dark ? "text-white" : "text-fc-earth"
+        )}
+      >
+        {value}
+      </p>
+      {(trend || hint) && (
+        <p className={cn("mt-2.5 flex flex-wrap items-center gap-1 text-[11px]", dark ? "text-navy-500" : "text-fc-smoke")}>
+          {trend && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 font-bold",
+                trend.positive ? "text-fc-leaf" : "text-danger-500"
+              )}
+            >
+              {trend.positive ? "▲" : "▼"} {trend.value}
+            </span>
+          )}
+          {hint && <span className="font-normal">{hint}</span>}
+        </p>
+      )}
     </Wrapper>
   )
 }

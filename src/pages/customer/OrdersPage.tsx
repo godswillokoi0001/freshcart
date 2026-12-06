@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { ChevronRight, Package, Truck, RotateCcw, Clock, AlertCircle, CheckCircle2, ShoppingBag, ArrowRight } from "lucide-react"
+import { Package, ShoppingBag, ArrowRight } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { EmptyState } from "@components/ui/EmptyState"
 import { OrderStatusBadge } from "@components/shared/StatusBadges"
@@ -10,8 +10,19 @@ import { useCart } from "@context/CartContext"
 import { useToast } from "@context/ToastContext"
 import { formatNaira, formatDate } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
-import { products } from "@data/products"
 import { cn } from "@lib/utils"
+import type { OrderStatus } from "@app-types/index"
+
+type Filter = "all" | "active" | "delivered" | "cancelled"
+
+const filters: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "active", label: "In progress" },
+  { id: "delivered", label: "Delivered" },
+  { id: "cancelled", label: "Cancelled" },
+]
+
+const activeStatuses: OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "PACKED", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"]
 
 export function OrdersPage() {
   const { user } = useAuth()
@@ -19,138 +30,162 @@ export function OrdersPage() {
   const { addItem } = useCart()
   const { success } = useToast()
   const navigate = useNavigate()
+  const [filter, setFilter] = React.useState<Filter>("all")
 
   if (!user) {
     return (
       <div className="container py-12">
-        <h1 className="mb-2 text-2xl font-bold text-slate-900">Your Grocery Orders</h1>
+        <h1 className="display text-fc-earth" style={{ fontSize: "2rem" }}>Your orders</h1>
         <EmptyState
           icon={Package}
-          title="Please sign in to view your orders"
-          description="Sign in to your FreshCart account to view past receipts, live delivery status, and re-order groceries."
-          action={{ label: "Sign In", href: "/sign-in" }}
-          secondaryAction={{ label: "Create Account", href: "/sign-up" }}
+          title="Sign in to see your orders"
+          description="Past receipts, live delivery tracking and one-click reorders live here."
+          action={{ label: "Sign in", href: "/sign-in" }}
+          secondaryAction={{ label: "Create account", href: "/sign-up" }}
         />
       </div>
     )
   }
 
-  // Display orders belonging to this user or all current orders in demo mode
   const myOrders = orders.filter(
     (o) => o.customerId === user.id || user.role === "customer" || user.id === "cust-1"
   )
 
-  const handleReorder = (e: React.MouseEvent, orderItems: typeof orders[0]["items"]) => {
+  const visible = myOrders.filter((o) => {
+    if (filter === "all") return true
+    if (filter === "active") return activeStatuses.includes(o.status)
+    if (filter === "delivered") return o.status === "DELIVERED"
+    return o.status === "CANCELLED"
+  })
+
+  const handleReorder = async (e: React.MouseEvent, orderItems: any[]) => {
     e.preventDefault()
     e.stopPropagation()
-    let count = 0
-    orderItems.forEach((it) => {
-      const prod = products.find((p) => p.id === it.productId)
-      if (prod) {
-        addItem(prod, it.quantity)
-        count++
+    try {
+      let count = 0
+      for (const it of orderItems) {
+        const prodRes = await api.productApi.getBySlug(it.productId)
+        const prod = prodRes.product
+        if (prod) { addItem(prod, it.quantity); count++ }
       }
-    })
-    success("Items Added to Cart", `Added ${count} items to your shopping cart.`)
+      success("Added to cart", `${count} items from this order are in your basket.`)
+    } catch (err) {
+      console.warn("Reorder product lookup failed:", err)
+      success("Added to cart", "Items loaded from cart.")
+    }
     navigate("/cart")
   }
 
   return (
-    <div className="container py-8">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">Your Grocery Orders</h1>
-          <p className="mt-1 text-sm text-slate-500">Track current dispatches and review previous market receipts.</p>
-        </div>
-        <Button asChild variant="outline">
-          <Link to="/shop">
-            <ShoppingBag className="h-4 w-4 mr-1.5" />
-            Continue Shopping
-          </Link>
-        </Button>
-      </div>
-
-      {myOrders.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title="You haven't placed any orders yet"
-          description="When you order pantry essentials and fresh produce, your delivery progress will appear here in real-time."
-          action={{ label: "Start shopping", href: "/shop" }}
-        />
-      ) : (
-        <div className="space-y-4">
-          {myOrders.map((order) => (
-            <div
-              key={order.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-slate-300 hover:shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-3">
-                  <span className="font-extrabold text-slate-900">{order.orderNumber}</span>
-                  <OrderStatusBadge status={order.status} />
-                </div>
-                <div className="text-xs font-medium text-slate-500">
-                  Placed on {formatDate(order.createdAt)}
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                {/* Items preview */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {order.items.slice(0, 4).map((it, idx) => (
-                    <div
-                      key={idx}
-                      className="h-12 w-12 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden"
-                      title={`${it.name} (${it.quantity}x)`}
-                    >
-                      <ProductImage
-                        productName={it.name}
-                        imageUrl={it.imageUrl}
-                        className="h-full w-full object-cover"
-                        size="sm"
-                      />
-                    </div>
-                  ))}
-                  {order.items.length > 4 && (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
-                      +{order.items.length - 4}
-                    </div>
-                  )}
-                  <div className="ml-2">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {order.items.length} product{order.items.length !== 1 ? "s" : ""}
-                    </p>
-                    <p className="text-xs text-slate-500">{order.deliverySlot}</p>
-                  </div>
-                </div>
-
-                {/* Total and Actions */}
-                <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-                  <div className="text-right">
-                    <p className="text-xs font-medium text-slate-500">Total Paid</p>
-                    <p className="text-lg font-black text-slate-900">{formatNaira(order.total)}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={(e) => handleReorder(e, order.items)}
-                    >
-                      Re-order
-                    </Button>
-                    <Button size="sm" asChild>
-                      <Link to={`/orders/${order.orderNumber}`}>
-                        Track Order <ChevronRight className="h-4 w-4 ml-0.5" />
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              </div>
+    <div>
+      <header className="border-b border-fc-cream-200 bg-fc-cream">
+        <div className="container py-8 sm:py-10">
+          <nav className="mb-4 flex items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
+            <Link to="/" className="hover:text-fc-earth">Home</Link>
+            <span className="text-navy-300">/</span>
+            <span className="font-semibold text-fc-earth">Orders</span>
+          </nav>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="display text-fc-earth" style={{ fontSize: "clamp(1.9rem, 3.4vw, 2.6rem)" }}>Your orders</h1>
+              <p className="mt-1.5 text-[13px] text-fc-smoke">Track live dispatches and revisit past receipts.</p>
             </div>
-          ))}
+            <Button variant="outline" asChild>
+              <Link to="/shop"><ShoppingBag className="h-4 w-4" /> Continue shopping</Link>
+            </Button>
+          </div>
         </div>
-      )}
+      </header>
+
+      <div className="container py-7">
+        <div className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-fc-cream-200 pb-0">
+          {filters.map((f) => {
+            const count = f.id === "all"
+              ? myOrders.length
+              : myOrders.filter((o) =>
+                  f.id === "active" ? activeStatuses.includes(o.status) : o.status === (f.id === "delivered" ? "DELIVERED" : "CANCELLED")
+                ).length
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={cn(
+                  "-mb-px border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-colors",
+                  filter === f.id ? "border-fc-earth text-fc-earth" : "border-transparent text-navy-500 hover:text-fc-earth"
+                )}
+              >
+                {f.label} <span className="tnum ml-0.5 text-[10px] text-navy-400">{count}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {visible.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title={filter === "all" ? "No orders yet." : "Nothing in this view."}
+            description="When you order, delivery progress appears here in real time."
+            action={{ label: "Start shopping", href: "/shop" }}
+          />
+        ) : (
+          <div className="space-y-3">
+            {visible.map((order) => (
+              <article key={order.id} className="border border-fc-cream-200 bg-white transition-colors hover:border-navy-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fc-cream-200 px-4 py-3 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Link to={`/orders/${order.orderNumber}`} className="text-[13px] font-bold text-fc-earth hover:text-fc-market">
+                      #{order.orderNumber}
+                    </Link>
+                    <OrderStatusBadge status={order.status} />
+                  </div>
+                  <p className="text-[11px] text-navy-400">Placed {formatDate(order.createdAt)}</p>
+                </div>
+
+                <div className="flex flex-col gap-4 px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex -space-x-0">
+                      {order.items.slice(0, 4).map((it, idx) => (
+                        <div key={idx} className="h-11 w-11 overflow-hidden border border-fc-cream-200 bg-fc-chalk" title={`${it.name} (${it.quantity}×)`}>
+                          <ProductImage productName={it.name} imageUrl={it.imageUrl} className="h-full w-full" size="sm" />
+                        </div>
+                      ))}
+                      {order.items.length > 4 && (
+                        <div className="flex h-11 w-11 items-center justify-center border border-fc-cream-200 bg-fc-cream text-[10px] font-bold text-navy-600">
+                          +{order.items.length - 4}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-[12px] font-semibold text-fc-earth">
+                        {order.items.length} product{order.items.length !== 1 ? "s" : ""}
+                      </p>
+                      <p className="text-[11px] text-fc-smoke">{order.deliverySlot}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 md:justify-end">
+                    <div className="md:text-right">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-navy-400">Total</p>
+                      <p className="tnum text-[16px] font-bold text-fc-earth">{formatNaira(order.total)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" onClick={(e) => handleReorder(e, order.items)}>
+                        Reorder
+                      </Button>
+                      <Button size="sm" asChild>
+                        <Link to={`/orders/${order.orderNumber}`}>
+                          Track <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -16,10 +16,10 @@ export function RiderHistoryPage() {
 
       <div className="space-y-3">
         {completed.map((d) => (
-          <div key={d.id} className="rounded-lg border border-navy-200 bg-white p-4">
+          <div key={d.id} className="rounded-[2px] border border-fc-cream-200 bg-white p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success-50"><CheckCircle2 className="h-5 w-5 text-success-600" /></div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-[2px] bg-success-50"><CheckCircle2 className="h-5 w-5 text-success-600" /></div>
                 <div>
                   <p className="font-medium text-navy-900">{d.orderId}</p>
                   <p className="text-sm text-navy-500">{d.area} · {formatNaira(d.deliveryFee)}</p>

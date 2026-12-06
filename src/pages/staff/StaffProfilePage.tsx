@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
-import { Pencil, User, Mail, Lock, Shield, LogOut } from "lucide-react"
+import { Pencil, Mail, Lock, Shield, LogOut } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Input } from "@components/ui/Input"
 import { Label } from "@components/ui/Label"
@@ -78,7 +78,7 @@ export function StaffProfilePage() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-navy-900">Activity</h2>
-        <div className="rounded-lg border border-navy-200 bg-white p-4">
+        <div className="rounded-[2px] border border-fc-cream-200 bg-white p-4">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-navy-500">Last Active</dt><dd className="font-medium text-navy-900">{me.lastActive}</dd></div>
             <div className="flex justify-between"><dt className="text-navy-500">Orders Fulfilled</dt><dd className="font-medium text-navy-900">{me.ordersFulfilled}</dd></div>

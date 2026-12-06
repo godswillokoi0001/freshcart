@@ -6,7 +6,7 @@ import { Input } from "@components/ui/Input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@components/ui/Table"
 import { StockStatusBadge } from "@components/shared/StatusBadges"
-import { products } from "@data/products"
+import { useApi } from "@services/api"
 import { formatNaira } from "@lib/format"
 import { cn } from "@lib/utils"
 
@@ -19,6 +19,38 @@ export function StaffInventoryPage() {
   const [categoryFilter, setCategoryFilter] = React.useState("all")
   const [sort, setSort] = React.useState<"name" | "stock" | "price" | "status">("name")
   const [selectedRow, setSelectedRow] = React.useState<string | null>(null)
+
+  const { api } = useApi()
+  const [products, setProducts] = useState<any[]>([])
+  const [categories, setCategories] = useState<any[]>([])
+
+  React.useEffect(() => {
+    const init = async () => {
+      try {
+        const [prodRes, catRes] = await Promise.all([
+          api.productApi.list({ limit: 200 }),
+          api.categoryApi.list()
+        ])
+        setProducts(prodRes.products || [])
+        setCategories(catRes.categories || [])
+      } catch (err) {
+        console.warn("Staff inventory data fetch failed:", err)
+      }
+    }
+    init()
+  }, [api])
+
+  React.useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await api.productApi.list({ limit: 200 })
+        setProducts(res.products || [])
+      } catch (err) {
+        console.warn("Staff inventory re-fetch failed:", err)
+      }
+    }
+    fetchProducts()
+  }, [api])
 
   const filtered = React.useMemo(() => {
     let list = [...products]
@@ -37,7 +69,7 @@ export function StaffInventoryPage() {
     return list
   }, [query, statusFilter, categoryFilter, sort])
 
-  const categories = [...new Set(products.map((p) => p.categoryId))].sort()
+  const allCatIds = [...new Set(products.map((p) => p.categoryId))]
 
   return (
     <div className="space-y-6">
@@ -80,7 +112,7 @@ export function StaffInventoryPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden">
+      <div className="rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -133,7 +165,7 @@ export function StaffInventoryPage() {
 
       {selectedRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-[2px] bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-900">Product Details</h2>
               <Button variant="ghost" size="icon" onClick={() => setSelectedRow(null)}><XCircle className="h-5 w-5" /></Button>

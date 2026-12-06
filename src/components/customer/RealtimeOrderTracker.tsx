@@ -249,34 +249,34 @@ export function RealtimeOrderTracker({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden transition-all",
-        hasRecentPulse && "ring-2 ring-emerald-500/40",
+        "overflow-hidden border border-fc-cream-200 bg-white transition-all",
+        hasRecentPulse && "ring-2 ring-fc-leaf/30",
         className
       )}
     >
       {/* Top Real-time Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 p-5 text-white">
+      <div className="bg-fc-earth p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="relative flex h-3 w-3">
               {isLiveConnected && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-fc-amber opacity-75" />
               )}
               <span
                 className={cn(
                   "relative inline-flex h-3 w-3 rounded-full",
-                  isLiveConnected ? "bg-emerald-400" : "bg-amber-400"
+                  isLiveConnected ? "bg-fc-amber" : "bg-amber-400"
                 )}
               />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-fc-amber flex items-center gap-1">
                   <Radio className="h-3 w-3 animate-pulse" />
                   {isLiveConnected ? "Live Supabase Tracking" : "Live Order Status"}
                 </span>
                 {hasRecentPulse && (
-                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  <span className="rounded-full bg-fc-leaf/20 px-2 py-0.5 text-[10px] font-semibold text-fc-amber">
                     Just updated
                   </span>
                 )}
@@ -288,7 +288,7 @@ export function RealtimeOrderTracker({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-300 hidden sm:inline">
+            <span className="text-xs text-navy-300 hidden sm:inline">
               Updated {lastSyncTime}
             </span>
             <Button
@@ -296,9 +296,9 @@ export function RealtimeOrderTracker({
               size="sm"
               onClick={() => fetchFromSupabase(true)}
               disabled={isRefreshing}
-              className="h-8 border-slate-700 bg-slate-800/80 text-xs text-slate-200 hover:bg-slate-700 hover:text-white"
+              className="h-8 border-fc-cream/25 bg-transparent text-xs text-fc-cream/80 hover:border-fc-cream/50 hover:bg-white/10 hover:text-white"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5", isRefreshing && "animate-spin text-emerald-400")} />
+              <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5", isRefreshing && "animate-spin text-fc-amber")} />
               {isRefreshing ? "Syncing..." : "Refresh"}
             </Button>
           </div>
@@ -306,8 +306,8 @@ export function RealtimeOrderTracker({
 
         {/* Current Stage Description Banner */}
         {!isCancelled && currentStageObj && (
-          <div className="mt-4 rounded-xl bg-white/10 p-3 text-xs text-slate-200 backdrop-blur-xs flex items-start gap-2.5 border border-white/10">
-            <Sparkles className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="mt-4 rounded-[2px] bg-white/10 p-3 text-xs text-navy-200 backdrop-blur-xs flex items-start gap-2.5 border border-white/10">
+            <Sparkles className="h-4 w-4 text-fc-amber shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <strong className="text-white font-semibold">{currentStageObj.label}: </strong>
               {currentStageObj.description}
@@ -316,8 +316,8 @@ export function RealtimeOrderTracker({
         )}
 
         {isCancelled && (
-          <div className="mt-4 rounded-xl bg-rose-500/20 p-3 text-xs text-rose-200 border border-rose-500/30 flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+          <div className="mt-4 rounded-[2px] bg-danger-500/20 p-3 text-xs text-danger-200 border border-danger-500/30 flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 text-danger-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               This order has been cancelled. Any processed payment will be refunded according to your payment provider guidelines.
             </p>
@@ -333,10 +333,10 @@ export function RealtimeOrderTracker({
             <div className="hidden md:block">
               <div className="relative mb-8 mt-2">
                 {/* Background Track */}
-                <div className="absolute top-5 left-8 right-8 h-1 bg-slate-100 rounded-full" />
+                <div className="absolute top-5 left-8 right-8 h-1 bg-navy-100 rounded-full" />
                 {/* Active Filled Track */}
                 <div
-                  className="absolute top-5 left-8 h-1 bg-emerald-600 rounded-full transition-all duration-700 ease-out"
+                  className="absolute top-5 left-8 h-1 bg-fc-leaf rounded-full transition-all duration-700 ease-out"
                   style={{ width: `calc(${progressPercent}% * 0.85)` }}
                 />
 
@@ -352,10 +352,10 @@ export function RealtimeOrderTracker({
                           className={cn(
                             "flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300",
                             isCompleted
-                              ? "bg-emerald-600 text-white shadow-xs"
+                              ? "bg-fc-leaf text-white"
                               : isCurrent
-                              ? "bg-emerald-600 text-white ring-4 ring-emerald-100 shadow-md scale-110"
-                              : "bg-white border-2 border-slate-200 text-slate-400"
+                              ? "bg-fc-leaf text-white ring-4 ring-fc-leaf-100 shadow-md scale-110"
+                              : "bg-white border-2 border-navy-200 text-navy-400"
                           )}
                         >
                           {isCompleted ? (
@@ -369,19 +369,19 @@ export function RealtimeOrderTracker({
                           className={cn(
                             "mt-2 text-xs font-bold transition-colors",
                             isCurrent
-                              ? "text-emerald-700"
+                              ? "text-fc-leaf-700"
                               : isCompleted
-                              ? "text-slate-900"
-                              : "text-slate-400"
+                              ? "text-navy-900"
+                              : "text-navy-400"
                           )}
                         >
                           {stage.label}
                         </span>
 
-                        <span className="text-[10px] text-slate-400 mt-0.5 font-medium">
+                        <span className="text-[10px] text-navy-400 mt-0.5 font-medium">
                           {isCurrent ? (
-                            <span className="inline-flex items-center text-emerald-600 font-semibold">
-                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600 mr-1 animate-ping" />
+                            <span className="inline-flex items-center text-fc-leaf font-semibold">
+                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-fc-leaf mr-1 animate-ping" />
                               Active
                             </span>
                           ) : isCompleted ? (
@@ -413,7 +413,7 @@ export function RealtimeOrderTracker({
                       <div
                         className={cn(
                           "absolute left-4 top-8 -bottom-4 w-0.5",
-                          idx < stageIndex ? "bg-emerald-600" : "bg-slate-200"
+                          idx < stageIndex ? "bg-fc-leaf" : "bg-navy-200"
                         )}
                       />
                     )}
@@ -422,10 +422,10 @@ export function RealtimeOrderTracker({
                       className={cn(
                         "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all",
                         isCompleted
-                          ? "bg-emerald-600 text-white"
+                          ? "bg-fc-leaf text-white"
                           : isCurrent
-                          ? "bg-emerald-600 text-white ring-4 ring-emerald-100 scale-105"
-                          : "bg-white border-2 border-slate-200 text-slate-400"
+                          ? "bg-fc-leaf text-white ring-4 ring-fc-leaf-100 scale-105"
+                          : "bg-white border-2 border-navy-200 text-navy-400"
                       )}
                     >
                       {isCompleted ? (
@@ -441,21 +441,21 @@ export function RealtimeOrderTracker({
                           className={cn(
                             "text-sm font-bold",
                             isCurrent
-                              ? "text-emerald-700"
+                              ? "text-fc-leaf-700"
                               : isCompleted
-                              ? "text-slate-900"
-                              : "text-slate-400"
+                              ? "text-navy-900"
+                              : "text-navy-400"
                           )}
                         >
                           {stage.label}
                         </p>
                         {isCurrent && (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span className="rounded-full bg-fc-leaf-50 px-2 py-0.5 text-[10px] font-bold text-fc-leaf-700">
                             Current Stage
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">
+                      <p className="mt-0.5 text-xs text-navy-500 leading-relaxed">
                         {stage.description}
                       </p>
                     </div>
@@ -466,9 +466,9 @@ export function RealtimeOrderTracker({
           </div>
         ) : (
           <div className="py-4 text-center">
-            <AlertCircle className="mx-auto h-12 w-12 text-rose-500" />
-            <h3 className="mt-2 text-base font-bold text-slate-900">Order Cancellation</h3>
-            <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+            <AlertCircle className="mx-auto h-12 w-12 text-danger-500" />
+            <h3 className="mt-2 text-base font-bold text-navy-900">Order Cancellation</h3>
+            <p className="mt-1 text-xs text-navy-500 max-w-sm mx-auto">
               This order has been officially cancelled and removed from active fulfillment queues.
             </p>
           </div>
@@ -476,48 +476,48 @@ export function RealtimeOrderTracker({
 
         {/* Live Rider & Logistics Details Card */}
         {riderName && currentStatus !== "CANCELLED" && (
-          <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="mt-6 rounded-[2px] border border-fc-leaf-100 bg-fc-leaf-50/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-xs">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] bg-fc-leaf-700 text-white">
                 <Truck className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="font-bold text-slate-900">{riderName}</p>
-                  <span className="rounded-full bg-emerald-200/70 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  <p className="font-bold text-navy-900">{riderName}</p>
+                  <span className="rounded-full bg-fc-leaf-100/70 px-2 py-0.5 text-[10px] font-bold text-fc-leaf-700">
                     {currentStatus === "OUT_FOR_DELIVERY" ? "En Route Now" : "Assigned Rider"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-xs text-navy-600 mt-0.5">
                   FreshCart Express Logistics · Dedicated Supermarket Courier
                 </p>
               </div>
             </div>
 
             {deliverySlot && (
-              <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-emerald-100">
-                <p className="text-xs font-semibold text-slate-500">Estimated Delivery Window</p>
-                <p className="text-xs font-bold text-emerald-900">{deliverySlot}</p>
+              <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-fc-leaf-100">
+                <p className="text-xs font-semibold text-navy-500">Estimated Delivery Window</p>
+                <p className="text-xs font-bold text-fc-leaf-700">{deliverySlot}</p>
               </div>
             )}
           </div>
         )}
 
         {/* Additional Delivery Meta (Slot + Address summary) */}
-        <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
+        <div className="mt-4 pt-4 border-t border-navy-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-navy-600">
           {deliverySlot && (
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
+              <Calendar className="h-4 w-4 text-fc-leaf shrink-0" />
               <span>
-                <strong className="text-slate-800">Slot:</strong> {deliverySlot}
+                <strong className="text-navy-800">Slot:</strong> {deliverySlot}
               </span>
             </div>
           )}
           {deliveryAddress && (
             <div className="flex items-center gap-2 truncate">
-              <MapPin className="h-4 w-4 text-emerald-600 shrink-0" />
+              <MapPin className="h-4 w-4 text-fc-leaf shrink-0" />
               <span className="truncate">
-                <strong className="text-slate-800">Destination:</strong> {deliveryAddress}
+                <strong className="text-navy-800">Destination:</strong> {deliveryAddress}
               </span>
             </div>
           )}

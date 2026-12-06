@@ -6,8 +6,9 @@ import { Input } from "@components/ui/Input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@components/ui/Table"
 import { StockStatusBadge } from "@components/shared/StatusBadges"
-import { products } from "@data/products"
+import { useApi } from "@services/api"
 import { formatNaira } from "@lib/format"
+import { ProductImage } from "@components/shared/ProductImage"
 import { cn } from "@lib/utils"
 
 const statusOptions = ["all", "IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "DISCONTINUED"] as const
@@ -17,7 +18,7 @@ function ProductDetailModal({ product, onClose }: { product: typeof products[0];
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-4">
-        <div className="h-16 w-16 rounded bg-navy-50 flex items-center justify-center text-3xl">🛒</div>
+        <ProductImage productName={product.name} categoryName={product.categoryName} imageUrl={product.imageUrl} className="h-16 w-16" />
         <div>
           <p className="font-semibold text-navy-900">{product.name}</p>
           <p className="text-sm text-navy-500">{product.sku}</p>
@@ -43,6 +44,38 @@ export function AdminInventoryPage() {
   const [sort, setSort] = React.useState<"name" | "stock" | "price" | "status">("name")
   const [selectedRow, setSelectedRow] = React.useState<string | null>(null)
 
+  const { api } = useApi()
+  const [products, setProducts] = useState<any[]>([])
+  const [categories, setCategories] = useState<any[]>([])
+
+  React.useEffect(() => {
+    const init = async () => {
+      try {
+        const [prodRes, catRes] = await Promise.all([
+          api.productApi.list({ limit: 200 }),
+          api.categoryApi.list()
+        ])
+        setProducts(prodRes.products || [])
+        setCategories(catRes.categories || [])
+      } catch (err) {
+        console.warn("Admin inventory data fetch failed:", err)
+      }
+    }
+    init()
+  }, [api])
+
+  React.useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await api.productApi.list({ limit: 200 })
+        setProducts(res.products || [])
+      } catch (err) {
+        console.warn("Admin inventory re-fetch failed:", err)
+      }
+    }
+    fetchProducts()
+  }, [api])
+
   const filtered = React.useMemo(() => {
     let list = [...products]
     if (query) { const q = query.toLowerCase(); list = list.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) }
@@ -52,13 +85,13 @@ export function AdminInventoryPage() {
     return list
   }, [query, statusFilter, categoryFilter, sort])
 
-  const categories = [...new Set(products.map(p => p.categoryId))].sort()
+  const allCatIds = [...new Set(products.map(p => p.categoryId))]
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h1 className="text-2xl font-bold text-navy-900">Inventory Overview</h1><p className="mt-1 text-sm text-navy-500">{filtered.length} product{filtered.length !== 1 ? "s" : ""}</p></div>
-        <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <p className="shrink-0 text-[13px] font-semibold text-fc-earth">{filtered.length} product{filtered.length !== 1 ? "s" : ""}</p>
+        <div className="flex flex-wrap gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name or SKU…" className="h-10 pl-9" /></div>
           <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}><SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger><SelectContent>{statusOptions.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All" : s.replace("_", " ")}</SelectItem>)}</SelectContent></Select>
           <Select value={categoryFilter} onValueChange={(value) => setCategoryFilter(value)}><SelectTrigger className="w-40"><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="all">All</SelectItem>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
@@ -66,13 +99,13 @@ export function AdminInventoryPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden">
+      <div className="border border-fc-cream-200 bg-white">
         <Table><TableHeader><TableRow>
           <TableHead className="w-12">Image</TableHead><TableHead>Product</TableHead><TableHead className="hidden md:table-cell">Category</TableHead><TableHead className="hidden md:table-cell">Brand</TableHead><TableHead className="text-right">Price</TableHead><TableHead className="text-center">Stock</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="w-24">Actions</TableHead>
         </TableRow></TableHeader><TableBody>
           {filtered.map(p => (
             <TableRow key={p.id} className={cn("hover:bg-navy-50 cursor-pointer", selectedRow === p.id && "bg-fresh-50")} onClick={() => setSelectedRow(prev => prev === p.id ? null : p.id)}>
-              <TableCell className="w-12"><div className="h-10 w-10 rounded bg-navy-50 flex items-center justify-center text-lg">🛒</div></TableCell>
+              <TableCell className="w-12"><ProductImage productName={p.name} categoryName={p.categoryName} imageUrl={p.imageUrl} className="h-9 w-9" size="sm" /></TableCell>
               <TableCell><p className="font-medium text-navy-900">{p.name}</p><p className="text-xs text-navy-400 font-mono">{p.sku}</p></TableCell>
               <TableCell className="hidden md:table-cell text-sm text-navy-500">{p.categoryName}</TableCell>
               <TableCell className="hidden md:table-cell text-sm text-navy-500">{p.brand}</TableCell>
@@ -86,9 +119,9 @@ export function AdminInventoryPage() {
       </div>
 
       {selectedRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between"><h2 className="text-lg font-semibold text-navy-900">Product Details</h2><Button variant="ghost" size="icon" onClick={() => setSelectedRow(null)}><XCircle className="h-5 w-5" /></Button></div>
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4" onClick={() => setSelectedRow(null)}>
+                      <div className="w-full max-w-md border border-fc-cream-200 bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between"><h2 className="text-[14px] font-bold text-fc-earth">Product details</h2><Button variant="ghost" size="icon" onClick={() => setSelectedRow(null)} aria-label="Close"><XCircle className="h-4 w-4" /></Button></div>
             <ProductDetailModal product={products.find(p => p.id === selectedRow)!} onClose={() => setSelectedRow(null)} />
           </div>
         </div>

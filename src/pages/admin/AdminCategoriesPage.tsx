@@ -30,7 +30,7 @@ export function AdminCategoriesPage() {
         <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search categories…" className="h-10 pl-9" /></div><Button onClick={handleCreate}><Plus className="h-4 w-4" /> Add Category</Button></div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden shadow-2xs">
+      <div className="rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[550px]">
             <thead className="bg-navy-50">
@@ -72,7 +72,7 @@ export function AdminCategoriesPage() {
         <form className="space-y-4" onSubmit={e => { e.preventDefault(); setCreateOpen(false); setEditing(null); success("Category saved", `"${form.name}" has been saved.`); }}>
           <div><Label htmlFor="name">Name</Label><Input id="name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required /></div>
           <div><Label htmlFor="slug">Slug</Label><Input id="slug" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} placeholder="auto-generated" /></div>
-          <div><Label htmlFor="description">Description</Label><textarea id="description" value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="w-full rounded-md border border-navy-200 p-2 text-sm focus:border-fresh-500" rows={2} /></div>
+          <div><Label htmlFor="description">Description</Label><textarea id="description" value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="w-full rounded-[2px] border border-navy-200 p-2 text-sm focus:border-fresh-500" rows={2} /></div>
           <div><Label htmlFor="status">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="HIDDEN">Hidden</SelectItem></SelectContent></Select></div>
           <DialogFooter><Button type="submit">Save</Button><Button type="button" variant="outline" onClick={() => { setCreateOpen(false); setEditing(null) }}>Cancel</Button></DialogFooter>
         </form>

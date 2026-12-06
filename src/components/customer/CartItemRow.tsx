@@ -1,8 +1,8 @@
 import { Minus, Plus, Trash2, Heart } from "lucide-react"
+import { Link } from "react-router-dom"
 import type { Product } from "@app-types/index"
 import { formatNaira } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
-import { Button } from "@components/ui/Button"
 import { useCart } from "@context/CartContext"
 import { useWishlist } from "@context/WishlistContext"
 import { cn } from "@lib/utils"
@@ -20,35 +20,35 @@ export function QuantityStepper({
   size?: "sm" | "md"
   className?: string
 }) {
-  const btn = size === "sm" ? "h-8 w-8" : "h-9 w-9"
+  const btn = size === "sm" ? "h-7 w-7" : "h-9 w-9"
   return (
-    <div className={cn("inline-flex items-center rounded-md border border-navy-200", className)}>
+    <div className={cn("inline-flex items-center border border-navy-300", className)}>
       <button
         type="button"
         aria-label="Decrease quantity"
-        className={cn("flex items-center justify-center rounded-l-md text-navy-600 hover:bg-navy-50", btn)}
+        className={cn("flex items-center justify-center text-navy-600 transition-colors hover:bg-fc-cream disabled:opacity-30", btn)}
         onClick={() => onChange(Math.max(1, value - 1))}
         disabled={value <= 1}
       >
-        <Minus className="h-4 w-4" />
+        <Minus className="h-3.5 w-3.5" />
       </button>
-      <span className={cn("min-w-[2.5rem] text-center text-sm font-semibold text-navy-900", size === "sm" && "text-xs")}>
+      <span className={cn("tnum min-w-9 text-center text-[13px] font-bold text-fc-earth", size === "sm" && "min-w-7 text-[11px]")}>
         {value}
       </span>
       <button
         type="button"
         aria-label="Increase quantity"
-        className={cn("flex items-center justify-center rounded-r-md text-navy-600 hover:bg-navy-50 disabled:opacity-40", btn)}
+        className={cn("flex items-center justify-center text-navy-600 transition-colors hover:bg-fc-cream disabled:opacity-30", btn)}
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
       >
-        <Plus className="h-4 w-4" />
+        <Plus className="h-3.5 w-3.5" />
       </button>
     </div>
   )
 }
 
-export function CartItemRow({ productId, onNavigate }: { productId: string; onNavigate?: () => void }) {
+export function CartItemRow({ productId }: { productId: string; onNavigate?: () => void }) {
   const { lines, setQuantity, removeItem } = useCart()
   const { has, toggle, products } = useWishlist()
   const line = lines.find((l) => l.productId === productId)
@@ -64,56 +64,70 @@ export function CartItemRow({ productId, onNavigate }: { productId: string; onNa
   if (!line) return null
 
   return (
-    <div className={cn("flex gap-4 rounded-lg border border-navy-200 bg-white p-4", outOfStock && "opacity-70")}>
-      <ProductImage
-        productName={name}
-        categoryName={categoryName}
-        imageUrl={imageUrl}
-        className="h-20 w-20 shrink-0 sm:h-24 sm:w-24"
-        size="sm"
-      />
-      <div className="min-w-0 flex-1">
+    <div className={cn("flex gap-4 border-b border-fc-cream-200 py-5 first:pt-0", outOfStock && "opacity-60")}>
+      <Link to={`/products/${product?.slug ?? ""}`} className="shrink-0">
+        <ProductImage
+          productName={name}
+          categoryName={categoryName}
+          imageUrl={imageUrl}
+          className="h-[86px] w-[86px] sm:h-[104px] sm:w-[104px]"
+          size="sm"
+        />
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-navy-400">{line.brand}</p>
-            <p className="truncate text-sm font-medium text-navy-900">{name}</p>
-            <p className="mt-0.5 text-xs text-navy-500">{line.unit}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-fc-leaf">{line.brand}</p>
+            <Link
+              to={`/products/${product?.slug ?? ""}`}
+              className="mt-0.5 line-clamp-2 text-[14px] font-semibold leading-snug text-fc-earth transition-colors hover:text-fc-market"
+            >
+              {name}
+            </Link>
+            <p className="mt-0.5 text-[11px] text-fc-smoke">
+              {line.unit} · {formatNaira(line.price)} each
+            </p>
             {outOfStock && (
-              <p className="mt-1 text-xs font-medium text-danger-600">
+              <p className="mt-1 text-[11px] font-semibold text-danger-600">
                 Out of stock — remove to continue checkout
               </p>
             )}
           </div>
-          <div className="text-right">
-            <p className="text-sm font-bold text-navy-900">{formatNaira(line.price * line.quantity)}</p>
+          <div className="shrink-0 text-right">
+            <p className="tnum text-[15px] font-bold text-fc-earth">{formatNaira(line.price * line.quantity)}</p>
             {line.quantity > 1 && (
-              <p className="text-xs text-navy-400">{formatNaira(line.price)} each</p>
+              <p className="tnum mt-0.5 text-[10px] text-navy-400">×{line.quantity}</p>
             )}
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           <QuantityStepper
             value={line.quantity}
             onChange={(v) => setQuantity(line.productId, v)}
             max={stock}
             size="sm"
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (!has(line.productId) && product) toggle(product)
-              removeItem(line.productId)
-            }}
-          >
-            <Heart className="h-4 w-4" />
-            Save for later
-          </Button>
-          <Button variant="ghost" size="sm" className="text-danger-600 hover:bg-danger-50" onClick={() => removeItem(line.productId)}>
-            <Trash2 className="h-4 w-4" />
-            Remove
-          </Button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-navy-500 transition-colors hover:text-fc-earth"
+              onClick={() => {
+                if (!has(line.productId) && product) toggle(product)
+                removeItem(line.productId)
+              }}
+            >
+              <Heart className="h-3 w-3" /> Save
+            </button>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-navy-500 transition-colors hover:text-danger-600"
+              onClick={() => removeItem(line.productId)}
+            >
+              <Trash2 className="h-3 w-3" /> Remove
+            </button>
+          </div>
         </div>
       </div>
     </div>

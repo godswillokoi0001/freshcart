@@ -10,13 +10,13 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer h-4 w-4 shrink-0 rounded-sm border border-navy-300 ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-fresh-600 data-[state=checked]:border-fresh-600 data-[state=checked]:text-white data-[state=indeterminate]:bg-fresh-600 data-[state=indeterminate]:border-fresh-600 data-[state=indeterminate]:text-white",
+      "peer h-[17px] w-[17px] shrink-0 rounded-[1px] border border-navy-400 bg-white ring-offset-fc-chalk transition-colors hover:border-fc-earth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-leaf focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-fc-leaf data-[state=checked]:bg-fc-leaf data-[state=checked]:text-white data-[state=indeterminate]:border-fc-leaf data-[state=indeterminate]:bg-fc-leaf data-[state=indeterminate]:text-white",
       className
     )}
     {...props}
   >
     <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
-      <Check className="h-4 w-4" />
+      <Check className="h-3.5 w-3.5" strokeWidth={3} />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ))

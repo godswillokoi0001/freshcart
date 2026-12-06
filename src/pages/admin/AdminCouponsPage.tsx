@@ -60,7 +60,7 @@ export function AdminCouponsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden shadow-2xs">
+      <div className="rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px]">
             <thead className="bg-navy-50">

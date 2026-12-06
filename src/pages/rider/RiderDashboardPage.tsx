@@ -1,181 +1,136 @@
-import * as React from "react"
 import { Link } from "react-router-dom"
-import { Package, Truck, CheckCircle2, DollarSign, Clock, MapPin, ChevronRight, Navigation } from "lucide-react"
-import { Button } from "@components/ui/Button"
+import { Truck, CheckCircle2, Wallet, MapPin, ArrowRight, Navigation } from "lucide-react"
 import { StatCard } from "@components/shared/StatCard"
 import { useAuth } from "@context/AuthContext"
 import { useOrders } from "@context/OrdersContext"
 import { formatNaira } from "@lib/format"
+import { OrderStatusBadge } from "@components/shared/StatusBadges"
 
 export function RiderDashboardPage() {
   const { user } = useAuth()
   const { orders } = useOrders()
 
-  // Filter orders assigned or ready for dispatch
   const activeTrips = orders.filter(
-    (o) =>
-      o.status === "OUT_FOR_DELIVERY" ||
-      o.status === "READY_FOR_PICKUP" ||
-      o.status === "PACKED"
+    (o) => o.status === "OUT_FOR_DELIVERY" || o.status === "READY_FOR_PICKUP" || o.status === "PACKED"
   )
-
   const completedToday = orders.filter((o) => o.status === "DELIVERED")
-
-  const totalEarningsToday = completedToday.reduce((acc, o) => acc + (o.deliveryFee || 1500), 0)
-
-  const stats = [
-    {
-      label: "Active Deliveries",
-      value: String(activeTrips.length),
-      icon: Truck,
-      accent: "info" as const,
-    },
-    {
-      label: "Completed Today",
-      value: String(completedToday.length),
-      icon: CheckCircle2,
-      accent: "fresh" as const,
-    },
-    {
-      label: "Today's Delivery Fee",
-      value: formatNaira(totalEarningsToday > 0 ? totalEarningsToday : 12500),
-      icon: DollarSign,
-      accent: "fresh" as const,
-    },
-    {
-      label: "Customer Rating",
-      value: "4.95 ★",
-      icon: Package,
-      accent: "warning" as const,
-    },
-  ]
+  const earnedToday = completedToday.reduce((acc, o) => acc + (o.deliveryFee || 1500), 0)
+  const averageFee = completedToday.length ? earnedToday / completedToday.length : 0
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-navy-900">
-            Welcome back, {user?.name || "Rider"}
+          <p className="eyebrow">Route desk</p>
+          <h1 className="mt-1.5 text-[20px] font-bold tracking-tight text-fc-earth sm:text-[24px]">
+            {user?.name || "Rider"}, your day at a glance.
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-navy-500">
-            Assigned Lagos dispatch route & active drop-off queue.
+          <p className="mt-1 text-[12px] text-navy-500">
+            Active assignments, completed drops and today's delivery fees.
           </p>
         </div>
-        <Button size="sm" asChild className="self-start sm:self-auto">
-          <Link to="/rider/deliveries">
-            <Navigation className="mr-1.5 h-3.5 w-3.5" /> Start Trip View
-          </Link>
-        </Button>
+        <Link
+          to="/rider/deliveries"
+          className="inline-flex items-center gap-2 self-start bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800 sm:self-auto"
+        >
+          <Navigation className="h-3.5 w-3.5" /> Open route view
+        </Link>
       </div>
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <StatCard key={s.label} {...s} />
-        ))}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Active trips" value={String(activeTrips.length)} icon={Truck} accent="info" hint="assigned to you" />
+        <StatCard label="Completed" value={String(completedToday.length)} icon={CheckCircle2} accent="success" hint="today" />
+        <StatCard label="Fees earned" value={formatNaira(earnedToday)} icon={Wallet} accent="fresh" hint="today" />
+        <StatCard label="Average fee" value={formatNaira(averageFee)} icon={Wallet} accent="navy" hint="per drop" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Active Deliveries */}
-        <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold text-navy-900">Active Delivery Assignments</h2>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/rider/deliveries">
-                View all <ChevronRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="border border-fc-cream-200 bg-white">
+          <div className="flex items-center justify-between gap-3 border-b border-fc-cream-200 px-4 py-3.5">
+            <div>
+              <h2 className="text-[13px] font-bold tracking-tight text-fc-earth">Active assignments</h2>
+              <p className="mt-0.5 text-[10px] text-fc-smoke">Pick up and deliver these next</p>
+            </div>
+            <span className="tnum text-[11px] font-bold text-navy-400">{activeTrips.length}</span>
           </div>
-          <div className="space-y-3">
-            {activeTrips.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-navy-200 bg-navy-50/50 p-6 text-center text-xs sm:text-sm text-navy-500">
-                No active delivery assignments. You are ready for dispatch.
-              </div>
-            ) : (
-              activeTrips.slice(0, 4).map((d) => (
-                <Link
-                  key={d.id}
-                  to={`/rider/deliveries/${d.id}`}
-                  className="block rounded-lg border border-navy-200 p-3 sm:p-4 hover:border-fresh-400 hover:bg-fresh-50/30 transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-fresh-100 text-fresh-700">
-                        <Truck className="h-4 w-4" />
-                      </div>
+          {activeTrips.length === 0 ? (
+            <p className="px-4 py-10 text-center text-[12px] text-fc-smoke">
+              No active trips. You're ready for the next dispatch.
+            </p>
+          ) : (
+            <ul className="divide-y divide-navy-100">
+              {activeTrips.slice(0, 4).map((d) => (
+                <li key={d.id}>
+                  <Link to={`/rider/deliveries/${d.id}`} className="group block px-4 py-3.5 transition-colors hover:bg-navy-50/70">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-semibold text-navy-900 text-sm truncate">#{d.orderNumber}</p>
-                        <p className="text-xs text-navy-500 truncate flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-navy-400 shrink-0" />
-                          {d.deliveryAddress?.city || d.deliveryAddress?.line1 || "Lagos Delivery"}
+                        <p className="text-[12px] font-bold text-fc-earth">#{d.orderNumber}</p>
+                        <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-fc-smoke">
+                          <MapPin className="h-3 w-3 shrink-0 text-navy-400" />
+                          {d.address?.line1 || "Lagos delivery"} · {d.address?.city}
                         </p>
                       </div>
+                      <OrderStatusBadge status={d.status} />
                     </div>
-                    <span className="rounded-full bg-fresh-100 px-2.5 py-0.5 text-xs font-semibold text-fresh-800 shrink-0">
-                      {d.status}
-                    </span>
-                  </div>
-                </Link>
-              ))
-            )}
-          </div>
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <span className="tnum text-[11px] text-navy-500">{formatNaira(d.total)} order · {formatNaira(d.deliveryFee || 1500)} fee</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-navy-300 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
-        {/* Completed Deliveries */}
-        <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold text-navy-900">Completed Deliveries Today</h2>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/rider/history">
-                History <ChevronRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
+        <section className="border border-fc-cream-200 bg-white">
+          <div className="flex items-center justify-between gap-3 border-b border-fc-cream-200 px-4 py-3.5">
+            <div>
+              <h2 className="text-[13px] font-bold tracking-tight text-fc-earth">Completed today</h2>
+              <p className="mt-0.5 text-[10px] text-fc-smoke">Signed-for deliveries</p>
+            </div>
+            <Link to="/rider/history" className="text-[11px] font-semibold text-fc-leaf hover:underline">History</Link>
           </div>
-          <div className="space-y-2.5">
-            {completedToday.slice(0, 4).map((d) => (
-              <div
-                key={d.id}
-                className="flex items-center justify-between rounded-lg border border-navy-100 p-3 hover:bg-navy-50/50 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fresh-50 text-fresh-600">
-                    <CheckCircle2 className="h-4 w-4" />
+          {completedToday.length === 0 ? (
+            <p className="px-4 py-10 text-center text-[12px] text-fc-smoke">No completed drops yet today.</p>
+          ) : (
+            <ul className="divide-y divide-navy-100">
+              {completedToday.slice(0, 5).map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-fc-leaf" />
+                    <div className="min-w-0">
+                      <p className="truncate text-[12px] font-semibold text-fc-earth">#{d.orderNumber}</p>
+                      <p className="text-[10px] text-fc-smoke">{d.address?.city || "Lagos"}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-navy-900 text-sm truncate">#{d.orderNumber}</p>
-                    <p className="text-xs text-navy-500 truncate">
-                      {d.deliveryAddress?.city || "Lagos"} · {formatNaira(d.deliveryFee || 1500)} fee
-                    </p>
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-fresh-700">Delivered</span>
-              </div>
-            ))}
-            {completedToday.length === 0 && (
-              <div className="rounded-lg border border-dashed border-navy-200 bg-navy-50/50 p-6 text-center text-xs sm:text-sm text-navy-500">
-                No deliveries marked completed yet today.
-              </div>
-            )}
-          </div>
+                  <span className="tnum shrink-0 text-[11px] font-semibold text-fc-earth">{formatNaira(d.deliveryFee || 1500)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 
-      {/* Rider Performance */}
-      <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-        <h2 className="mb-3 text-base font-bold text-navy-900">Weekly Performance Summary</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-lg bg-navy-50/70 p-3 border border-navy-100">
-            <p className="text-xs text-navy-500">Total Deliveries</p>
-            <p className="mt-1 text-xl font-bold text-navy-900">84 Trips</p>
-          </div>
-          <div className="rounded-lg bg-navy-50/70 p-3 border border-navy-100">
-            <p className="text-xs text-navy-500">On-Time Arrival Rate</p>
-            <p className="mt-1 text-xl font-bold text-fresh-700">98.4%</p>
-          </div>
-          <div className="rounded-lg bg-navy-50/70 p-3 border border-navy-100">
-            <p className="text-xs text-navy-500">Rider Payout Balance</p>
-            <p className="mt-1 text-xl font-bold text-navy-900">{formatNaira(68000)}</p>
-          </div>
+      <section className="border border-fc-cream-200 bg-white">
+        <div className="border-b border-fc-cream-200 px-4 py-3.5">
+          <h2 className="text-[13px] font-bold tracking-tight text-fc-earth">Payout summary</h2>
+          <p className="mt-0.5 text-[10px] text-fc-smoke">Delivery fees recorded against your completed trips</p>
         </div>
+        <dl className="grid grid-cols-2 divide-y divide-navy-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+          <div className="px-4 py-4">
+            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Trips</dt>
+            <dd className="tnum mt-1.5 text-[19px] font-bold text-fc-earth">{completedToday.length}</dd>
+          </div>
+          <div className="px-4 py-4">
+            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Fees</dt>
+            <dd className="tnum mt-1.5 text-[19px] font-bold text-fc-earth">{formatNaira(earnedToday)}</dd>
+          </div>
+          <div className="col-span-2 px-4 py-4 sm:col-span-1">
+            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Average</dt>
+            <dd className="tnum mt-1.5 text-[19px] font-bold text-fc-earth">{formatNaira(averageFee)}</dd>
+          </div>
+        </dl>
       </section>
     </div>
   )

@@ -32,7 +32,7 @@ export function AdminSupportPage() {
         <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tickets…" className="h-10 pl-9" /></div><Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}><SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger><SelectContent>{statuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All" : s.replace("_", " ")}</SelectItem>)}</SelectContent></Select><Select value={priorityFilter} onValueChange={(value) => setPriorityFilter(value as typeof priorityFilter)}><SelectTrigger className="w-36"><SelectValue placeholder="Priority" /></SelectTrigger><SelectContent>{priorities.map(p => <SelectItem key={p} value={p}>{p === "all" ? "All" : p}</SelectItem>)}</SelectContent></Select></div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden">
+      <div className="rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px]">
             <thead className="bg-navy-50">

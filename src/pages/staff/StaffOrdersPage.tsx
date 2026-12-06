@@ -69,7 +69,7 @@ export function StaffOrdersPage() {
               <Link
                 key={o.id}
                 to={`/staff/orders/${o.id}`}
-                className="block rounded-lg border border-navy-200 bg-white p-4 shadow-2xs hover:border-fresh-300 transition-colors"
+                className="block rounded-[2px] border border-fc-cream-200 bg-white p-4 shadow-2xs hover:border-fresh-300 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-navy-900 text-sm">{o.orderNumber}</span>
@@ -90,7 +90,7 @@ export function StaffOrdersPage() {
           </div>
 
           {/* Desktop Table View (>= sm) */}
-          <div className="hidden sm:block rounded-lg border border-navy-200 bg-white overflow-hidden shadow-2xs">
+          <div className="hidden sm:block rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px]">
                 <thead className="bg-navy-50">

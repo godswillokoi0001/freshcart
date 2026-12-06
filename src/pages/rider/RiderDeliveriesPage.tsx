@@ -59,8 +59,8 @@ export function RiderDeliveriesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Rider Delivery Dispatch</h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+          <h1 className="text-2xl font-black text-navy-900">Rider Delivery Dispatch</h1>
+          <p className="mt-1 text-xs sm:text-sm text-navy-500">
             {activeCount} active assigned trip{activeCount !== 1 ? "s" : ""} in your queue
           </p>
         </div>
@@ -81,37 +81,37 @@ export function RiderDeliveriesPage() {
 
       <div className="space-y-3">
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-            <Bike className="mx-auto h-12 w-12 text-slate-300" />
-            <p className="mt-3 font-bold text-slate-900">No deliveries in this stage</p>
-            <p className="mt-1 text-xs text-slate-500">New dispatch orders will appear automatically as staff pack them.</p>
+          <div className="rounded-[2px] border border-fc-cream-200 bg-white p-10 text-center">
+            <Bike className="mx-auto h-12 w-12 text-navy-300" />
+            <p className="mt-3 font-bold text-navy-900">No deliveries in this stage</p>
+            <p className="mt-1 text-xs text-navy-500">New dispatch orders will appear automatically as staff pack them.</p>
           </div>
         ) : (
           filtered.map((d) => (
             <Link
               key={d.id}
               to={`/rider/deliveries/${d.id}`}
-              className="block rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-emerald-300 hover:shadow-sm"
+              className="block rounded-[2px] border border-fc-cream-200 bg-white p-4 transition-all hover:border-fc-amber hover:shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] bg-fc-leaf-50 text-fc-leaf-700">
                     <Bike className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-slate-900">{d.orderId}</span>
+                      <span className="font-extrabold text-navy-900">{d.orderId}</span>
                       <DeliveryStatusBadge status={d.status} />
                     </div>
-                    <p className="mt-1 text-xs font-semibold text-slate-700 truncate">
-                      {d.customerName} · <span className="font-normal text-slate-500">{d.address}</span>
+                    <p className="mt-1 text-xs font-semibold text-navy-700 truncate">
+                      {d.customerName} · <span className="font-normal text-navy-500">{d.address}</span>
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {d.itemsCount} items · Trip payout: <span className="font-bold text-slate-700">{formatNaira(d.deliveryFee)}</span>
+                    <p className="mt-0.5 text-xs text-navy-400">
+                      {d.itemsCount} items · Trip payout: <span className="font-bold text-navy-700">{formatNaira(d.deliveryFee)}</span>
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-5 w-5 text-slate-300 shrink-0 self-center" />
+                <ChevronRight className="h-5 w-5 text-navy-300 shrink-0 self-center" />
               </div>
             </Link>
           ))

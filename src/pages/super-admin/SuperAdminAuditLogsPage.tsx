@@ -32,7 +32,7 @@ export function SuperAdminAuditLogsPage() {
         <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search logs…" className="h-10 pl-9 bg-navy-900 border-navy-700" /></div><Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statuses[number])}><SelectTrigger className="w-36 bg-navy-900 border-navy-700"><SelectValue placeholder="Status" /></SelectTrigger><SelectContent>{statuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All" : s}</SelectItem>)}</SelectContent></Select></div>
       </div>
 
-      <div className="rounded-lg border border-navy-800 bg-navy-950 overflow-hidden">
+      <div className="rounded-[2px] border border-navy-800 bg-navy-950 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px]">
             <thead className="bg-navy-900/50">

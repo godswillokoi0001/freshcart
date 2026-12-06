@@ -16,39 +16,38 @@ export function OrderTimeline({ events, className }: { events: OrderTimelineEven
     <ol className={cn("relative", className)}>
       {events.map((e, i) => {
         const last = i === events.length - 1
-        const lineColor = i < lastCompletedIndex ? "bg-fresh-600" : i === lastCompletedIndex ? "bg-fresh-600/40" : "bg-navy-200"
         return (
-          <li key={e.label} className="relative flex gap-4 pb-7 last:pb-0">
+          <li key={e.label} className="relative flex gap-3.5 pb-6 last:pb-0">
             {!last && (
               <span
                 aria-hidden
-                className={cn("absolute left-[13px] top-8 h-[calc(100%-2rem)] w-0.5", lineClass(e, events[i + 1]))}
+                className={cn("absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px", lineClass(e, events[i + 1]))}
               />
             )}
             <span
               className={cn(
-                "relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-4 ring-white",
+                "relative z-10 mt-0.5 flex h-[23px] w-[23px] shrink-0 items-center justify-center",
                 e.completed
-                  ? "bg-fresh-600 text-white"
+                  ? "bg-fc-leaf text-white"
                   : e.current
-                    ? "border-2 border-fresh-600 bg-white"
-                    : "border-2 border-navy-200 bg-white"
+                    ? "border border-fc-leaf bg-white"
+                    : "border border-fc-cream-200 bg-white"
               )}
             >
               {e.completed ? (
-                <Check className="h-4 w-4" />
+                <Check className="h-3 w-3" strokeWidth={2.5} />
               ) : (
-                <Circle className="h-2.5 w-2.5 text-navy-300" />
+                <Circle className={cn("h-2 w-2", e.current ? "text-fc-leaf" : "text-navy-300")} />
               )}
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className={cn("text-sm font-semibold", e.completed || e.current ? "text-navy-900" : "text-navy-400")}>
+              <p className={cn("flex flex-wrap items-center gap-2 text-[12px] font-semibold", e.completed || e.current ? "text-fc-earth" : "text-navy-400")}>
                 {e.label}
                 {e.current && !e.completed && (
-                  <span className="ml-2 rounded-full bg-fresh-50 px-2 py-0.5 text-xs font-medium text-fresh-700">In progress</span>
+                  <span className="border border-fc-leaf-100 bg-fc-leaf-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-fc-leaf-700">In progress</span>
                 )}
               </p>
-              <p className="mt-0.5 text-xs text-navy-500">{formatDateTime(e.timestamp)}</p>
+              <p className="tnum mt-0.5 text-[10px] text-navy-400">{formatDateTime(e.timestamp)}</p>
             </div>
           </li>
         )
@@ -58,7 +57,7 @@ export function OrderTimeline({ events, className }: { events: OrderTimelineEven
 }
 
 function lineClass(event: OrderTimelineEvent, next?: OrderTimelineEvent): string {
-  if (event.completed && next?.completed) return "bg-fresh-600"
-  if (event.completed && next && next.current) return "bg-fresh-600/40"
+  if (event.completed && next?.completed) return "bg-fc-leaf"
+  if (event.completed && next && next.current) return "bg-fc-leaf/40"
   return "bg-navy-200"
 }

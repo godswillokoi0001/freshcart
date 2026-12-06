@@ -42,7 +42,7 @@ const raw: RawOrder[] = [
   { id: "FC-10226", customer: "Bola Adeyemi", phone: "+234 802 777 3311", status: "DELIVERED", payment: "PAID", method: "Card", hoursAgo: 26, area: "Ikeja", rider: "David Okafor", items: [makeItem("Closeup Toothpaste", "Closeup", "130g", 1850, 2, "prod-71"), makeItem("Dettol Soap", "Dettol", "110g × 3", 1350, 1, "prod-72"), makeItem("Vaseline Petroleum Jelly", "Vaseline", "250ml", 2200, 1, "prod-73")] },
 ]
 
-const day = 24 * 3600 * 1000
+const _day = 24 * 3600 * 1000
 
 function timelineFor(status: OrderStatus, placedAt: string): Order["timeline"] {
   const t = (hours: number) => new Date(new Date(placedAt).getTime() + hours * 3600 * 1000).toISOString()

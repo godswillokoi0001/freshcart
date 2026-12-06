@@ -32,8 +32,8 @@ export function AdminNotificationsPage() {
 
       <div className="space-y-3">
         {filtered.map(n => (
-          <div key={n.id} className={cn("flex items-start gap-3 rounded-lg p-4 transition-colors", n.read ? "bg-white" : "bg-fresh-50 ring-1 ring-fresh-500")}>
-            <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", n.read ? "bg-navy-100 text-navy-400" : "bg-fresh-100 text-fresh-700")}>{iconMap[n.type]}</div>
+          <div key={n.id} className={cn("flex items-start gap-3 rounded-[2px] p-4 transition-colors", n.read ? "bg-white" : "bg-fresh-50 ring-1 ring-fresh-500")}>
+            <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px]", n.read ? "bg-navy-100 text-navy-400" : "bg-fresh-100 text-fresh-700")}>{iconMap[n.type]}</div>
             <div className="min-w-0 flex-1"><p className={cn("font-medium", n.read ? "text-navy-900" : "font-semibold text-navy-900")}>{n.title}</p><p className="mt-1 text-sm text-navy-600">{n.message}</p><p className="mt-1 text-xs text-navy-400">{formatDateTime(n.createdAt)} · {n.type}</p></div>
             {!n.read && <span className="flex h-2 w-2 shrink-0 mt-2 rounded-full bg-fresh-600" />}
           </div>

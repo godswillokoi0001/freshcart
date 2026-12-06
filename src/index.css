@@ -1,88 +1,121 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════
+   FRESHCART DESIGN SYSTEM
+   A warm, editorial retail language: ink, paper, clay, forest, brass.
+   Restraint over decoration. Hierarchy from type and space.
+   ═══════════════════════════════════════════════════════════════════ */
+
 @theme {
-  /* ─── FreshCart brand tokens ──────────────────────────────────── */
-  /* Rooted in Lagos market vernacular — not a generic SaaS default  */
+  /* ── Core brand palette ─────────────────────────────────────────── */
+  --color-fc-earth:   #1B150E;  /* Ink — primary text, dark surfaces   */
+  --color-fc-market:  #D2461B;  /* Clay — primary action               */
+  --color-fc-leaf:    #2C5A3A;  /* Forest — freshness, success         */
+  --color-fc-cream:   #F2EBDE;  /* Sand — section surfaces             */
+  --color-fc-chalk:   #FBF8F2;  /* Paper — page ground                 */
+  --color-fc-smoke:   #8B7D6A;  /* Secondary text                      */
+  --color-fc-amber:   #E4B455;  /* Brass — highlight, accents          */
 
-  /* Core palette */
-  --color-fc-earth:    #1A1208;  /* Roasted cacao / Bole charcoal  */
-  --color-fc-market:   #E8521A;  /* Suya pepper clay / Danfo orange */
-  --color-fc-leaf:     #2D6A2F;  /* Pawpaw-leaf forest green        */
-  --color-fc-cream:    #F7F2E8;  /* Ground egusi / unbleached sack  */
-  --color-fc-chalk:    #FDFAF5;  /* White wall in noon Lagos sun    */
-  --color-fc-smoke:    #8A7E72;  /* Dried pepper — secondary text   */
-  --color-fc-amber:    #F5CB5C;  /* Coupon yellow / price highlight */
+  --color-fc-earth-800: #2A241B;
+  --color-fc-earth-700: #3A3126;
+  --color-fc-market-50:  #FBEEE9;
+  --color-fc-market-100: #F6D8CB;
+  --color-fc-market-600: #B23A14;
+  --color-fc-leaf-50:    #EDF2EC;
+  --color-fc-leaf-100:   #D5E2D4;
+  --color-fc-leaf-700:   #204328;
+  --color-fc-cream-200:  #E5DBC9;
+  --color-fc-smoke-light: #C9BDAC;
 
-  /* Tints & shades derived from core */
-  --color-fc-earth-800: #2E2015;
-  --color-fc-earth-700: #3D2A1A;
-  --color-fc-market-50: #FEF0EB;
-  --color-fc-market-100: #FDD5C5;
-  --color-fc-market-600: #C94215;
-  --color-fc-leaf-50:  #EBF4EB;
-  --color-fc-leaf-100: #C8E0C9;
-  --color-fc-leaf-700: #235524;
-  --color-fc-cream-200: #EDE5D3;
-  --color-fc-smoke-light: #C4B8AE;
+  /* ── Structured neutral ramp (warm) ─────────────────────────────
+     Replaces the old cold slate scale so legacy surfaces read warm
+     and part of the same brand world.                              */
+  --color-navy-50:  #FBF8F3;
+  --color-navy-100: #F6F0E6;
+  --color-navy-200: #EAE0D1;
+  --color-navy-300: #D7C9B4;
+  --color-navy-400: #A99A84;
+  --color-navy-500: #8A7B66;
+  --color-navy-600: #6B5E4D;
+  --color-navy-700: #4D4438;
+  --color-navy-800: #332C23;
+  --color-navy-900: #211B14;
+  --color-navy-950: #14100B;
 
-  /* Functional / semantic */
-  --color-danger-50:  #fef2f2;
-  --color-danger-100: #fee2e2;
-  --color-danger-500: #ef4444;
-  --color-danger-600: #dc2626;
-  --color-warning-50: #fff7ed;
-  --color-warning-100: #ffedd5;
-  --color-warning-500: #f59e0b;
-  --color-warning-600: #d97706;
-  --color-success-50: #EBF4EB;
-  --color-success-100: #C8E0C9;
-  --color-success-500: #2D6A2F;
-  --color-success-600: #235524;
+  /* Green scale used by dashboards / status */
+  --color-fresh-50:  #EDF2EC;
+  --color-fresh-100: #D5E2D4;
+  --color-fresh-200: #B4CCB3;
+  --color-fresh-300: #8BB08A;
+  --color-fresh-400: #5E8C60;
+  --color-fresh-500: #2C5A3A;
+  --color-fresh-600: #2C5A3A;
+  --color-fresh-700: #204328;
+  --color-fresh-800: #17331E;
+  --color-fresh-900: #0F2214;
+  --color-fresh-950: #08140B;
 
-  /* Kept for admin / staff / rider panels that still use these */
-  --color-navy-50:  #f8fafc;
-  --color-navy-100: #f1f5f9;
-  --color-navy-200: #e2e8f0;
-  --color-navy-300: #cbd5e1;
-  --color-navy-400: #94a3b8;
-  --color-navy-500: #64748b;
-  --color-navy-600: #475569;
-  --color-navy-700: #334155;
-  --color-navy-800: #1e293b;
-  --color-navy-900: #0f172a;
-  --color-navy-950: #020617;
-  --color-fresh-50:  #EBF4EB;
-  --color-fresh-100: #C8E0C9;
-  --color-fresh-200: #9DC9A0;
-  --color-fresh-300: #6DAF71;
-  --color-fresh-400: #469649;
-  --color-fresh-500: #2D6A2F;
-  --color-fresh-600: #2D6A2F;
-  --color-fresh-700: #235524;
-  --color-fresh-800: #1A3F1B;
-  --color-fresh-900: #102810;
+  /* Semantic */
+  --color-danger-50:  #FBEDEB;
+  --color-danger-100: #F7D8D2;
+  --color-danger-200: #EFB8AD;
+  --color-danger-500: #B3301F;
+  --color-danger-600: #982615;
+  --color-danger-700: #7A1E10;
+  --color-warning-50: #FBF3E1;
+  --color-warning-100: #F5E5C4;
+  --color-warning-400: #D9A648;
+  --color-warning-500: #B98425;
+  --color-warning-600: #96701F;
+  --color-warning-700: #74571A;
+  --color-success-50:  #EDF2EC;
+  --color-success-100: #D5E2D4;
+  --color-success-400: #5E8C60;
+  --color-success-500: #2C5A3A;
+  --color-success-600: #204328;
+  --color-info-50:  #EBF0F1;
+  --color-info-100: #D3DFE1;
+  --color-info-500: #3A6670;
+  --color-info-600: #2E535B;
 
-  /* Typography */
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans:    "DM Sans", system-ui, sans-serif;
+  --color-sky-50:  #EBF0F1;
+  --color-sky-100: #D3DFE1;
+  --color-sky-400: #5A848D;
+  --color-sky-600: #3A6670;
+  --color-sky-800: #234248;
+  --color-sky-950: #142A2E;
+
+  --color-danger-950: #2A0F0A;
+  --color-danger-800: #44190F;
+  --color-danger-400: #C9503C;
+  --color-danger-300: #E08A79;
+  --color-danger-900: #5E1A10;
+  --color-warning-950: #2B2009;
+  --color-warning-800: #4A3814;
+  --color-success-950: #0F2214;
+  --color-success-800: #17331E;
+
+  /* ── Type ──────────────────────────────────────────────────────── */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans:    "DM Sans", system-ui, -apple-system, sans-serif;
   --font-heading: "DM Sans", system-ui, sans-serif;
-  --font-mono:    ui-monospace, monospace;
+  --font-mono:    ui-monospace, "SF Mono", monospace;
 
-  /* Shadows — minimal, functional only */
-  --shadow-sm:  0 1px 2px 0 rgb(26 18 8 / 0.06);
-  --shadow:     0 2px 4px 0 rgb(26 18 8 / 0.08);
-  --shadow-md:  0 4px 8px 0 rgb(26 18 8 / 0.10);
-  --shadow-lg:  0 8px 24px 0 rgb(26 18 8 / 0.12);
-  --shadow-xl:  0 20px 40px 0 rgb(26 18 8 / 0.14);
+  /* ── Shadows — soft, warm, used sparingly ──────────────────────── */
+  --shadow-2xs: 0 1px 1px 0 rgb(27 21 14 / 0.04);
+  --shadow-sm:  0 1px 2px 0 rgb(27 21 14 / 0.05), 0 1px 1px -1px rgb(27 21 14 / 0.04);
+  --shadow:     0 2px 6px -1px rgb(27 21 14 / 0.07);
+  --shadow-md:  0 6px 16px -4px rgb(27 21 14 / 0.10);
+  --shadow-lg:  0 16px 40px -12px rgb(27 21 14 / 0.16);
+  --shadow-xl:  0 28px 60px -20px rgb(27 21 14 / 0.22);
 
-  /* Border radius — restrained, not uniform */
-  --radius-sm:  0.125rem;   /* 2px  — sharp, market-stall */
-  --radius:     0.25rem;    /* 4px  — slight softening     */
-  --radius-md:  0.5rem;     /* 8px  — inputs, pills        */
-  --radius-lg:  1rem;       /* 16px — only large surfaces  */
-  --radius-xl:  1.5rem;     /* 24px — hero card only       */
+  /* ── Radius — near-square, deliberately architectural ──────────── */
+  --radius-sm: 1px;
+  --radius:    2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
 
-  /* Breakpoints */
   --breakpoint-xs:  480px;
   --breakpoint-sm:  640px;
   --breakpoint-md:  768px;
@@ -91,216 +124,262 @@
   --breakpoint-2xl: 1536px;
 }
 
-/* ─── Hero word-stagger animation — the ONE deliberate motion ────── */
+/* ── Motion ────────────────────────────────────────────────────── */
 @keyframes fc-word-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fc-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fc-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes fc-scale-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes fc-shimmer {
+  100% { transform: translateX(100%); }
 }
 
 .fc-hero-word {
   display: inline-block;
   opacity: 0;
-  animation: fc-word-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fc-word-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Coupon ticket tilt */
+.fc-reveal {
+  animation: fc-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .fc-ticket {
-  transform: rotate(1.5deg);
+  transform: rotate(-1.2deg);
   display: inline-block;
 }
 
+/* ── Base ──────────────────────────────────────────────────────── */
 @layer base {
   * {
-    border-color: var(--color-fc-cream-200);
+    border-color: var(--color-navy-200);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
   body {
     background-color: var(--color-fc-chalk);
     color: var(--color-fc-earth);
     font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-sans);
     color: var(--color-fc-earth);
     font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: var(--color-fc-earth);
+    color: var(--color-fc-cream);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fc-leaf);
+    outline-offset: 2px;
+  }
+  img {
+    background-color: var(--color-navy-100);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .fc-hero-word { opacity: 1; }
   }
 }
 
 @layer components {
-  /* ─── Buttons ─────────────────────────────────────────────────── */
-  /* Base shared mixin — inlined into every variant (Tailwind v4: cannot @apply component classes) */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50;
+  /* ── Buttons ──────────────────────────────────────────────────── */
+  .btn,
+  .btn-primary, .btn-secondary, .btn-outline, .btn-ghost,
+  .btn-danger, .btn-success {
+    @apply inline-flex items-center justify-center gap-2 px-4 text-sm font-semibold
+           transition-colors duration-150
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-leaf focus-visible:ring-offset-2
+           focus-visible:ring-offset-fc-chalk
+           disabled:pointer-events-none disabled:opacity-45;
+    height: 2.625rem;
     border-radius: var(--radius);
+    letter-spacing: 0.005em;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           bg-fc-market text-white hover:bg-fc-market-600 active:bg-fc-market-600;
-    border-radius: var(--radius);
+    @apply bg-fc-earth text-fc-chalk hover:bg-fc-earth-800 active:bg-fc-earth-700;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           bg-fc-cream text-fc-earth border border-fc-cream-200 hover:bg-fc-cream-200;
-    border-radius: var(--radius);
+    @apply bg-fc-cream text-fc-earth border border-fc-cream-200 hover:bg-fc-cream-200;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           border border-fc-cream-200 bg-transparent text-fc-earth hover:bg-fc-cream;
-    border-radius: var(--radius);
+    @apply border border-navy-300 bg-transparent text-fc-earth hover:border-fc-earth hover:bg-fc-cream/60;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           bg-transparent text-fc-earth hover:bg-fc-cream;
-    border-radius: var(--radius);
+    @apply bg-transparent text-fc-earth hover:bg-fc-cream;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           bg-danger-500 text-white hover:bg-danger-600;
-    border-radius: var(--radius);
+    @apply bg-danger-500 text-white hover:bg-danger-600;
   }
   .btn-success {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market focus-visible:ring-offset-2
-           disabled:pointer-events-none disabled:opacity-50
-           bg-fc-leaf text-white hover:bg-fc-leaf-700;
-    border-radius: var(--radius);
+    @apply bg-fc-leaf text-white hover:bg-fc-leaf-700;
   }
-  .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+  .btn-accent {
+    @apply bg-fc-market text-white hover:bg-fc-market-600;
   }
-  .btn-lg {
-    @apply px-6 py-3.5 text-base;
-  }
+  .btn-sm  { @apply px-3 text-xs; height: 2.125rem; }
+  .btn-lg  { @apply px-6 text-[15px]; height: 3rem; }
   .btn-icon {
-    @apply inline-flex items-center justify-center p-2.5 transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-market
-           disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center transition-colors duration-150
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-leaf;
+    height: 2.5rem;
+    width: 2.5rem;
     border-radius: var(--radius);
   }
 
-  /* ─── Inputs ──────────────────────────────────────────────────── */
+  /* ── Inputs ───────────────────────────────────────────────────── */
   .input {
-    @apply flex h-10 w-full border border-fc-cream-200 bg-fc-chalk px-3 py-2 text-sm
-           text-fc-earth placeholder:text-fc-smoke
-           focus:outline-none focus:ring-2 focus:ring-fc-market focus:border-transparent
-           disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex w-full border border-navy-300 bg-white px-3 text-sm text-fc-earth
+           placeholder:text-navy-400
+           transition-colors duration-150
+           focus:border-fc-leaf focus:outline-none focus:ring-1 focus:ring-fc-leaf
+           disabled:cursor-not-allowed disabled:bg-navy-50 disabled:opacity-60;
+    height: 2.625rem;
     border-radius: var(--radius);
   }
   .label {
-    @apply text-sm font-semibold text-fc-earth;
+    @apply text-[13px] font-semibold text-fc-earth;
+    letter-spacing: 0.005em;
   }
 
-  /* ─── Cards ───────────────────────────────────────────────────── */
-  /* Sharp-corner product cards — market-stall directness            */
+  /* ── Surfaces ─────────────────────────────────────────────────── */
   .card {
     @apply border border-fc-cream-200 bg-white;
-    border-radius: 0;
+    border-radius: var(--radius);
   }
   .card-rounded {
     @apply border border-fc-cream-200 bg-white;
     border-radius: var(--radius-md);
   }
-  .card-header {
-    @apply flex flex-col space-y-1.5 p-6;
-  }
-  .card-title {
-    @apply text-xl font-bold leading-snug;
-  }
-  .card-description {
-    @apply text-sm text-fc-smoke;
-  }
-  .card-content {
-    @apply p-6 pt-0;
-  }
-  .card-footer {
-    @apply flex items-center p-6 pt-0;
-  }
+  .card-header   { @apply flex flex-col gap-1.5 p-5 sm:p-6; }
+  .card-title    { @apply text-[17px] font-bold leading-snug tracking-tight; }
+  .card-description { @apply text-[13px] leading-relaxed text-fc-smoke; }
+  .card-content  { @apply p-5 pt-0 sm:p-6 sm:pt-0; }
+  .card-footer   { @apply flex items-center gap-3 p-5 pt-0 sm:p-6 sm:pt-0; }
 
-  /* ─── Badges ──────────────────────────────────────────────────── */
-  .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold;
+  /* ── Badges — squared labels, not pills ───────────────────────── */
+  .badge, .badge-success, .badge-warning, .badge-danger, .badge-info, .badge-default {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold
+           leading-5 whitespace-nowrap;
     border-radius: var(--radius-sm);
+    letter-spacing: 0.02em;
   }
-  .badge-success {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold bg-fc-leaf-50 text-fc-leaf;
-    border-radius: var(--radius-sm);
-  }
-  .badge-warning {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold bg-warning-50 text-warning-600;
-    border-radius: var(--radius-sm);
-  }
-  .badge-danger {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold bg-danger-50 text-danger-600;
-    border-radius: var(--radius-sm);
-  }
-  .badge-info {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold bg-fc-leaf-50 text-fc-leaf;
-    border-radius: var(--radius-sm);
-  }
-  .badge-default {
-    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold bg-fc-cream text-fc-earth;
-    border-radius: var(--radius-sm);
-  }
+  .badge-success { @apply bg-fc-leaf-50 text-fc-leaf-700; }
+  .badge-warning { @apply bg-warning-50 text-warning-700; }
+  .badge-danger  { @apply bg-danger-50 text-danger-600; }
+  .badge-info    { @apply bg-info-50 text-info-600; }
+  .badge-default { @apply bg-navy-100 text-navy-700; }
 
-  /* ─── Layout primitives ───────────────────────────────────────── */
+  /* ── Layout primitives ────────────────────────────────────────── */
   .container {
-    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10;
   }
-  .section {
-    @apply py-12 sm:py-16 lg:py-20;
-  }
+  .section { @apply py-12 sm:py-16 lg:py-20; }
 
-  /* ─── Type scale ──────────────────────────────────────────────── */
+  /* ── Type scale ───────────────────────────────────────────────── */
   .heading-1 {
-    @apply text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-fc-earth;
+    @apply text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-fc-earth sm:text-[2.75rem] lg:text-[3.5rem];
   }
   .heading-2 {
-    @apply text-3xl sm:text-4xl font-bold tracking-tight text-fc-earth;
+    @apply text-[1.65rem] leading-[1.12] font-bold tracking-[-0.025em] text-fc-earth sm:text-[2.15rem];
   }
   .heading-3 {
-    @apply text-2xl sm:text-3xl font-bold tracking-tight text-fc-earth;
+    @apply text-[1.35rem] leading-[1.2] font-bold tracking-[-0.02em] text-fc-earth sm:text-[1.6rem];
   }
   .heading-4 {
-    @apply text-xl sm:text-2xl font-bold text-fc-earth;
+    @apply text-[1.05rem] leading-[1.3] font-bold tracking-[-0.01em] text-fc-earth sm:text-[1.2rem];
   }
-  .text-body {
-    @apply text-base text-fc-earth leading-relaxed;
+  .text-body  { @apply text-[15px] leading-relaxed text-fc-earth; }
+  .text-muted { @apply text-fc-smoke; }
+
+  /* Eyebrow — the one uppercase treatment, used sparingly */
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase text-fc-smoke;
+    letter-spacing: 0.16em;
   }
-  .text-muted {
-    @apply text-fc-smoke;
+
+  /* Editorial display heading */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
   }
+
+  /* Data table baseline */
+  .data-table { @apply w-full border-collapse text-[13px]; }
+  .data-table thead th {
+    @apply sticky top-0 z-10 whitespace-nowrap border-b border-navy-200 bg-navy-50/90
+           px-3 py-2.5 text-left text-[11px] font-bold uppercase text-navy-500 backdrop-blur;
+    letter-spacing: 0.08em;
+  }
+  .data-table tbody td {
+    @apply border-b border-navy-100 px-3 py-3 align-middle text-navy-700;
+  }
+  .data-table tbody tr { @apply transition-colors hover:bg-navy-50/60; }
 }
 
 @layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  .font-display { font-family: var(--font-display); }
+
+  /* Tabular figures for prices and metrics */
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  /* Hairline divider */
+  .rule { border-top: 1px solid var(--color-fc-cream-200); }
+
+  /* Subtle grid texture for dark/editorial surfaces */
+  .paper-grain {
+    background-image: radial-gradient(rgba(27, 21, 14, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 
-  /* Display serif utility — Fraunces only where intentional */
-  .font-display {
-    font-family: var(--font-display);
-  }
+  .line-clamp-1, .line-clamp-2, .line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+  .line-clamp-1 { -webkit-line-clamp: 1; }
+  .line-clamp-2 { -webkit-line-clamp: 2; }
+  .line-clamp-3 { -webkit-line-clamp: 3; }
 }
+
+/* Scrollbars — quiet, warm */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-300) transparent;
+}
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--color-navy-300);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--color-navy-400); background-clip: content-box; }

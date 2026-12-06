@@ -58,11 +58,11 @@ export const topProducts = [
 ]
 
 export const statusDistribution = [
-  { label: "Delivered", value: 1642, color: "#16a34a" },
-  { label: "Out for delivery", value: 87, color: "#0ea5e9" },
-  { label: "Preparing", value: 64, color: "#f59e0b" },
-  { label: "Pending", value: 31, color: "#64748b" },
-  { label: "Cancelled", value: 54, color: "#ef4444" },
+  { label: "Delivered", value: 1642, color: "#2C5A3A" },
+  { label: "Out for delivery", value: 87, color: "#3A6670" },
+  { label: "Preparing", value: 64, color: "#D9A648" },
+  { label: "Pending", value: 31, color: "#8A7B66" },
+  { label: "Cancelled", value: 54, color: "#B23A14" },
 ]
 
 export const categoryRevenue = [

@@ -11,7 +11,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md bg-navy-100 p-1 text-navy-500",
+      "flex w-full items-end gap-6 overflow-x-auto border-b border-navy-200 scrollbar-hide",
       className
     )}
     {...props}
@@ -26,7 +26,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-navy-900 data-[state=active]:shadow-sm",
+      "-mb-px inline-flex shrink-0 items-center justify-center whitespace-nowrap border-b-2 border-transparent px-0.5 pb-3 pt-2 text-[13px] font-semibold text-fc-smoke transition-colors hover:text-fc-earth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-leaf focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-fc-earth data-[state=active]:text-fc-earth",
       className
     )}
     {...props}
@@ -41,7 +41,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh-500 focus-visible:ring-offset-2",
+      "mt-5 ring-offset-fc-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-leaf focus-visible:ring-offset-2",
       className
     )}
     {...props}

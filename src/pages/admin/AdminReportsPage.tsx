@@ -1,57 +1,265 @@
-import React from "react"
-import { Download, ChevronRight, Calendar, BarChart2, DollarSign, ShoppingBag, Users, Package } from "lucide-react"
+import * as React from "react"
+import { Download } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
-import { Input } from "@components/ui/Input"
-import { Label } from "@components/ui/Label"
 import { LineChart, BarChart, DonutChart } from "@components/shared/Charts"
-import { revenueSeries, ordersSeries, topProducts, statusDistribution, categoryRevenue, customerGrowth, areasForAnalytics } from "@data/analytics"
+import { StatCard } from "@components/shared/StatCard"
 import { formatNaira } from "@lib/format"
+import { DollarSign, ShoppingBag, Users, Package, TrendingUp } from "lucide-react"
+import { useApi } from "@services/api"
 
 const periods = ["7d", "30d", "90d", "1y"] as const
 const reportTypes = ["revenue", "orders", "products", "customers", "inventory", "deliveries"] as const
 
+const palette = ["#2C5A3A", "#B23A14", "#D9A648", "#3A6670", "#8A7B66", "#204328"]
+const periodDays: Record<typeof periods[number], number> = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }
+
+function sliceSeries<T>(data: T[], period: typeof periods[number]) {
+  const days = periodDays[period]
+  if (days >= data.length) return data
+  return data.slice(-days)
+}
+
+function downloadCsv(name: string, rows: (string | number)[][]) {
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }))
+  const a = document.createElement("a")
+  a.href = url
+  a.download = `${name}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export function AdminReportsPage() {
+  const [revenueData, setRevenueData] = useState<any[]>([])
+  const [ordersData, setOrdersData] = useState<any[]>([])
+  const [topProductsData, setTopProductsData] = useState<any[]>([])
+  const [statusDistributionData, setStatusDistributionData] = useState<any[]>([])
+  const [categoryRevenueData, setCategoryRevenueData] = useState<any[]>([])
+  const [customerGrowthData, setCustomerGrowthData] = useState<any[]>([])
+  const [lowStock, setLowStock] = useState<any[]>([])
+
+  React.useEffect(() => {
+    const init = async () => {
+      try {
+        const [revRes, ordRes, prodRes, statRes, catRes, custRes] = await Promise.all([
+          api.analyticsApi.getRevenue(),
+          api.analyticsApi.getOrders(),
+          api.productApi.list({ limit: 200 }),
+          api.analyticsApi.getStatusDistribution(),
+          api.analyticsApi.getCategoryRevenue(),
+          api.analyticsApi.getCustomerGrowth()
+        ])
+        setRevenueData(revRes.data || [])
+        setOrdersData(ordRes.data || [])
+        setTopProductsData(prodRes.products || [])
+        setStatusDistributionData(statRes.data || [])
+        setCategoryRevenueData(catRes.data || [])
+        setCustomerGrowthData(custRes.data || [])
+        const low = (prodRes.products || []).filter(
+          (p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK"
+        )
+        setLowStock(low)
+      } catch (err) {
+        console.warn("Admin reports init failed:", err)
+      }
+    }
+    init()
+  }, [api])
+
+  React.useEffect(() => {
+    const refetch = async () => {
+      try {
+        const [revRes, ordRes] = await Promise.all([
+          api.analyticsApi.getRevenue(),
+          api.analyticsApi.getOrders()
+        ])
+        setRevenueData(revRes.data || [])
+        setOrdersData(ordRes.data || [])
+      } catch (err) {
+        console.warn("Admin reports re-fetch failed:", err)
+      }
+    }
+    refetch()
+  }, [api])
+
   const [period, setPeriod] = React.useState<typeof periods[number]>("30d")
   const [type, setType] = React.useState<typeof reportTypes[number]>("revenue")
 
+  const revenue = revenueData
+  const orders = ordersData
+  const totalRevenue = revenue.reduce((s, d) => s + (d.value || d.revenue || 0), 0)
+  const totalOrders = orders.reduce((s, d) => s + (d.value || 0), 0)
+  const averageOrder = totalOrders ? totalRevenue / totalOrders : 0
+  const newCustomers = customerGrowthData.reduce((s, d) => s + (d.value || 0), 0)
+  const lowStockProducts = lowStock
+
+  const exportCurrent = () => {
+    if (type === "products") {
+      downloadCsv("top-products", [["Product", "Category", "Units", "Revenue"], ...topProductsData.map((p) => [p.name, p.category || p.categoryName, p.unitsSold || 0, p.revenue || 0])])
+    } else if (type === "customers") {
+      downloadCsv("customer-growth", [["Month", "New customers"], ...customerGrowthData.map((d) => [d.label, d.value])])
+    } else if (type === "inventory") {
+      downloadCsv("inventory-alerts", [["Product", "SKU", "Stock", "Status"], ...lowStockProducts.map((p) => [p.name, p.sku, p.stock, p.stockStatus])])
+    } else if (type === "orders" || type === "deliveries") {
+      downloadCsv("orders-trend", [["Period", "Orders"], ...orders.map((d) => [d.label, d.value])])
+    } else {
+      downloadCsv("revenue-trend", [["Period", "Revenue"], ...revenue.map((d) => [d.label, d.value])])
+    }
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h1 className="text-2xl font-bold text-navy-900">Reports</h1><p className="mt-1 text-sm text-navy-500">Business analytics and exportable reports.</p></div>
-        <div className="flex flex-wrap gap-3">
-          <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-32"><SelectValue placeholder="Period" /></SelectTrigger><SelectContent>{periods.map(p => <SelectItem key={p} value={p}>{p === "7d" ? "Last 7 days" : p === "30d" ? "Last 30 days" : p === "90d" ? "Last 90 days" : "Last year"}</SelectItem>)}</SelectContent></Select>
-          <Select value={type} onValueChange={setType}><SelectTrigger className="w-40"><SelectValue placeholder="Report Type" /></SelectTrigger><SelectContent>{reportTypes.map(t => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}</SelectContent></Select>
-          <div className="flex gap-2"><Button variant="outline" className="flex items-center gap-2"><Download className="h-4 w-4" /> Export CSV</Button><Button variant="outline" className="flex items-center gap-2"><Calendar className="h-4 w-4" /> Custom Range</Button></div>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <p className="text-[13px] font-semibold text-fc-earth">Business analytics</p>
+          <p className="text-[11px] text-fc-smoke">Figures from recorded trading data</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
+            <SelectTrigger className="w-[140px]"><SelectValue placeholder="Period" /></SelectTrigger>
+            <SelectContent>
+              {periods.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p === "7d" ? "Last 7 days" : p === "30d" ? "Last 30 days" : p === "90d" ? "Last 90 days" : "Last year"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
+            <SelectTrigger className="w-[150px]"><SelectValue placeholder="Report" /></SelectTrigger>
+            <SelectContent>
+              {reportTypes.map((t) => (
+                <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" onClick={exportCurrent}>
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </Button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-4">
-        <div className="rounded-lg border border-navy-200 bg-white p-6"><dt className="text-sm font-medium text-navy-500">Total Revenue</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦12.4M</dd></div>
-        <div className="rounded-lg border border-navy-200 bg-white p-6"><dt className="text-sm font-medium text-navy-500">Total Orders</dt><dd className="mt-1 text-2xl font-bold text-navy-900">2,847</dd></div>
-        <div className="rounded-lg border border-navy-200 bg-white p-6"><dt className="text-sm font-medium text-navy-500">Avg Order Value</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦4,356</dd></div>
-        <div className="rounded-lg border border-navy-200 bg-white p-6"><dt className="text-sm font-medium text-navy-500">New Customers</dt><dd className="mt-1 text-2xl font-bold text-navy-900">589</dd></div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Revenue" value={formatNaira(totalRevenue)} icon={DollarSign} accent="fresh" hint={`${period} window`} />
+        <StatCard label="Orders" value={totalOrders.toLocaleString()} icon={ShoppingBag} accent="navy" hint={`${period} window`} />
+        <StatCard label="Average order" value={formatNaira(averageOrder)} icon={TrendingUp} accent="info" hint="revenue ÷ orders" />
+        <StatCard label="New customers" value={newCustomers.toLocaleString()} icon={Users} accent="warning" hint="six-month total" />
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Revenue Trend</h2><LineChart data={revenueSeries} height={280} className="mt-4" stroke="#16a34a" /></section>
-        <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Orders Trend</h2><LineChart data={ordersSeries} height={280} className="mt-4" stroke="#0ea5e9" /></section>
-      </div>
+      {type === "revenue" && (
+        <>
+          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Revenue trend</h2>
+            <LineChart data={revenue} height={300} className="mt-4" stroke="#2C5A3A" />
+          </section>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+              <h2 className="text-[13px] font-bold text-fc-earth">Revenue by category</h2>
+              <DonutChart
+                data={categoryRevenueData.map((c, i) => ({ ...c, color: palette[i % palette.length] }))}
+                size={220}
+                className="mt-4"
+              />
+            </section>
+            <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+              <h2 className="text-[13px] font-bold text-fc-earth">Revenue by area</h2>
+              <BarChart data={areasForAnalytics.map((a) => ({ label: a.area, value: a.revenue }))} horizontal color="#2C5A3A" className="mt-4" />
+            </section>
+          </div>
+        </>
+      )}
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Order Status Distribution</h2><DonutChart data={statusDistribution} size={260} className="mt-4" /></section>
-        <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Revenue by Category</h2><DonutChart data={categoryRevenue.map((c,i) => ({ label: c.label, value: c.value, color: ["#16a34a","#0ea5e9","#f59e0b","#ef4444","#8b5cf6","#64748b"][i] }))} size={260} className="mt-4" /></section>
-      </div>
+      {type === "orders" && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Order volume</h2>
+            <LineChart data={orders} height={300} className="mt-4" stroke="#B23A14" />
+          </section>
+          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Status distribution</h2>
+            <DonutChart data={statusDistributionData} size={220} className="mt-4" />
+          </section>
+        </div>
+      )}
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Top Products</h2><div className="mt-4 space-y-3">
-        {topProducts.map((p, i) => (
-          <div key={p.name} className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-100 text-navy-600 font-semibold">{i+1}</span><div className="flex-1 min-w-0"><p className="font-medium text-navy-900 truncate">{p.name}</p><p className="text-sm text-navy-500">{p.category} · {p.unitsSold.toLocaleString()} units</p></div><span className="font-semibold text-navy-900">{formatNaira(p.revenue)}</span></div>
-        ))}
-      </div></section>
+      {type === "products" && (
+        <section className="border border-fc-cream-200 bg-white">
+          <div className="border-b border-fc-cream-200 px-4 py-3.5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Top products by revenue</h2>
+          </div>
+          <ul className="divide-y divide-navy-100">
+            {topProductsData.map((p, i) => (
+              <li key={p.name} className="flex items-center gap-4 px-4 py-3.5">
+                <span className="tnum w-5 shrink-0 text-[11px] font-semibold text-navy-300">{String(i + 1).padStart(2, "0")}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-fc-earth">{p.name}</p>
+                  <p className="text-[11px] text-fc-smoke">{p.category} · {p.unitsSold.toLocaleString()} units</p>
+                </div>
+                <span className="tnum shrink-0 text-[13px] font-bold text-fc-earth">{formatNaira(p.revenue)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Customer Growth</h2><BarChart data={customerGrowth} horizontal className="mt-4" /></section>
+      {type === "customers" && (
+        <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+          <h2 className="text-[13px] font-bold text-fc-earth">Customer growth</h2>
+          <BarChart data={customerGrowthData} horizontal color="#2C5A3A" className="mt-4" />
+        </section>
+      )}
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Revenue by Area</h2><BarChart data={areasForAnalytics.map(a => ({ label: a.area, value: a.revenue }))} horizontal className="mt-4" /></section>
+      {type === "inventory" && (
+        <section className="border border-fc-cream-200 bg-white">
+          <div className="flex items-center justify-between border-b border-fc-cream-200 px-4 py-3.5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Stock requiring attention</h2>
+            <span className="tnum text-[11px] text-navy-400">{lowStock.length} items</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="data-table min-w-[520px]">
+              <thead>
+                <tr><th className="pl-4">Product</th><th>SKU</th><th className="text-center">Stock</th><th className="pr-4 text-right">Status</th></tr>
+              </thead>
+              <tbody>
+                {lowStockProducts.map((p) => (
+                  <tr key={p.id}>
+                    <td className="pl-4 font-semibold text-fc-earth">{p.name}</td>
+                    <td className="font-mono text-[11px] text-navy-400">{p.sku}</td>
+                    <td className="tnum text-center">{p.stock}</td>
+                    <td className="pr-4 text-right text-[11px] font-semibold text-danger-600">
+                      {p.stockStatus === "OUT_OF_STOCK" ? "Out of stock" : "Low stock"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {lowStock.length === 0 && <p className="py-8 text-center text-[12px] text-fc-smoke">All stock levels healthy.</p>}
+          </div>
+        </section>
+      )}
+
+      {type === "deliveries" && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Delivery pipeline</h2>
+            <DonutChart data={statusDistributionData} size={220} className="mt-4" />
+          </section>
+          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Demand by area</h2>
+            <BarChart
+              data={areasForAnalytics.map((a) => ({ label: a.area, value: a.orders }))}
+              horizontal
+              color="#3A6670"
+              className="mt-4"
+            />
+          </section>
+        </div>
+      )}
+
+      <p className="flex items-center gap-1.5 text-[10px] text-navy-400">
+        <Package className="h-3 w-3" /> Exports include only the report currently on screen.
+      </p>
     </div>
   )
 }

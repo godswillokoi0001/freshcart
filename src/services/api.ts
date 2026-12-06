@@ -1,6 +1,16 @@
-// Frontend API Client connecting to PostgreSQL Express backend
+// Frontend API client connecting to the PostgreSQL Express backend
 const API_BASE = "/api"
 const TOKEN_KEY = "freshcart_token"
+const DEFAULT_TIMEOUT_MS = 20_000
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
 
 export function getToken(): string | null {
   try {
@@ -26,34 +36,72 @@ export function removeToken() {
   }
 }
 
+function notifyUnauthorized() {
+  removeToken()
+  try {
+    localStorage.removeItem("freshcart-session")
+    window.dispatchEvent(new CustomEvent("freshcart:unauthorized"))
+  } catch {
+    // ignore environments without window/localStorage
+  }
+}
+
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = getToken()
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
   }
-
+  if (options.body && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json"
+  }
   if (token) {
     headers["Authorization"] = `Bearer ${token}`
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  })
+  const controller = new AbortController()
+  const externalSignal = options.signal
+  const abortFromExternal = () => controller.abort()
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort()
+    else externalSignal.addEventListener("abort", abortFromExternal, { once: true })
+  }
+  const timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, { ...options, headers, signal: controller.signal })
+  } catch (err: any) {
+    if (err?.name === "AbortError" && !externalSignal?.aborted) {
+      throw new ApiError("The request timed out. Please try again.", 408)
+    }
+    throw new ApiError("Network error — please check your connection and try again.", 0)
+  } finally {
+    clearTimeout(timeout)
+    if (externalSignal) externalSignal.removeEventListener("abort", abortFromExternal)
+  }
+
+  if (response.status === 401) {
+    notifyUnauthorized()
+  }
 
   if (!response.ok) {
     let errorMsg = `Request failed with status ${response.status}`
     try {
       const errJson = await response.json()
-      if (errJson.error) errorMsg = errJson.error
+      if (errJson?.error) errorMsg = errJson.error
     } catch {
-      // ignore
+      // non-JSON error body
     }
-    throw new Error(errorMsg)
+    throw new ApiError(errorMsg, response.status)
   }
 
-  return response.json()
+  if (response.status === 204) return undefined as T
+
+  try {
+    return (await response.json()) as T
+  } catch {
+    throw new ApiError("The server returned an invalid response.", response.status)
+  }
 }
 
 // ---------------- AUTH API ----------------
@@ -64,16 +112,10 @@ export const authApi = {
       body: JSON.stringify(credentials),
     }),
 
-  register: (data: { name: string; email: string; password?: string; phone?: string; role?: string }) =>
+  register: (data: { name: string; email: string; password: string; phone?: string }) =>
     apiFetch<{ user: any; token: string }>("/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
-
-  loginAsRole: (role: string) =>
-    apiFetch<{ user: any; token: string }>("/auth/login-as-role", {
-      method: "POST",
-      body: JSON.stringify({ role }),
     }),
 
   getMe: () => apiFetch<{ user: any }>("/auth/me"),
@@ -188,7 +230,11 @@ export const cartApi = {
     }),
   clear: () => apiFetch<{ success: boolean; message: string }>("/cart", { method: "DELETE" }),
   merge: (items: { productId: string; quantity: number }[]) =>
-    apiFetch<{ success: boolean; message: string }>("/cart/merge", {
+    apiFetch<{
+      success: boolean
+      message: string
+      adjustments?: { productId: string; requested: number; applied: number; reason?: string }[]
+    }>("/cart/merge", {
       method: "POST",
       body: JSON.stringify({ items }),
     }),
@@ -258,7 +304,8 @@ export const orderApi = {
   checkout: (data: {
     items: { productId: string; quantity: number }[]
     deliveryAddress: any
-    deliverySlot: string
+    deliverySlotId?: string
+    deliverySlot?: string
     deliveryNotes?: string
     paymentMethod: "Card" | "Bank Transfer" | "Pay on Delivery"
     couponCode?: string
@@ -290,10 +337,27 @@ export const orderApi = {
 
   get: (idOrNumber: string) => apiFetch<any>(`/orders/${idOrNumber}`),
 
-  updateStatus: (id: string, data: { status: string; note?: string; riderId?: string; riderName?: string }) =>
+  updateStatus: (id: string, data: { status: string; note?: string }) =>
     apiFetch<any>(`/orders/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify(data),
+    }),
+
+  updateItemStatus: (
+    id: string,
+    productId: string,
+    pickedStatus: string,
+    substitutionNote?: string
+  ) =>
+    apiFetch<any>(`/orders/${id}/items/${encodeURIComponent(productId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ pickedStatus, substitutionNote }),
+    }),
+
+  assignRider: (id: string, riderId: string) =>
+    apiFetch<{ success: boolean; riderId: string; riderName: string }>(`/orders/${id}/assign-rider`, {
+      method: "POST",
+      body: JSON.stringify({ riderId }),
     }),
 
   cancel: (id: string, reason?: string) =>
@@ -305,8 +369,8 @@ export const orderApi = {
 
 // ---------------- PAYMENTS API ----------------
 export const paymentApi = {
-  getConfig: () => apiFetch<{ publicKey: string }>("/payments/config"),
-  initialize: (orderId: string, email: string, amount: number) =>
+  getConfig: () => apiFetch<{ publicKey: string; configured: boolean }>("/payments/config"),
+  initialize: (orderId: string) =>
     apiFetch<{
       authorization_url: string
       access_code: string
@@ -314,7 +378,7 @@ export const paymentApi = {
       amount: number
     }>("/payments/initialize", {
       method: "POST",
-      body: JSON.stringify({ orderId, email, amount }),
+      body: JSON.stringify({ orderId }),
     }),
   verify: (reference: string) =>
     apiFetch<{
@@ -408,4 +472,36 @@ export const adminApi = {
   getStaff: () => apiFetch<any[]>("/admin/staff"),
   getRiders: () => apiFetch<any[]>("/admin/riders"),
   getAuditLogs: () => apiFetch<any[]>("/admin/audit-logs"),
+}
+
+// ---------------- ANALYTICS API ----------------
+export const analyticsApi = {
+  getRevenue: () => apiFetch<any>("/admin/analytics/revenue"),
+  getOrders: () => apiFetch<any>("/admin/analytics/orders"),
+  getStatusDistribution: () => apiFetch<any>("/admin/analytics/status-distribution"),
+  getCategoryRevenue: () => apiFetch<any>("/admin/analytics/category-revenue"),
+  getCustomerGrowth: () => apiFetch<any>("/admin/analytics/customer-growth"),
+}
+
+// ---------------- USE API HOOK ----------------
+
+export function useApi() {
+  return {
+    productApi,
+    categoryApi,
+    brandApi,
+    cartApi,
+    wishlistApi,
+    addressApi,
+    couponApi,
+    orderApi,
+    paymentApi,
+    inventoryApi,
+    warehouseApi,
+    riderApi,
+    reviewApi,
+    notificationApi,
+    adminApi,
+    analyticsApi,
+  }
 }

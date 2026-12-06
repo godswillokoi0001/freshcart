@@ -17,7 +17,8 @@
       "@hooks/*": ["src/hooks/*"],
       "@lib/*": ["src/lib/*"],
       "@app-types/*": ["src/types/*"],
-      "@pages/*": ["src/pages/*"]
+      "@pages/*": ["src/pages/*"],
+      "@services/*": ["src/services/*"]
     },
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

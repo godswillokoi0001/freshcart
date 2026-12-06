@@ -1,13 +1,21 @@
 import * as React from "react"
 import { Link, useNavigate, useLocation } from "react-router-dom"
-import { Eye, EyeOff, Mail, Lock, ShieldCheck, KeyRound } from "lucide-react"
+import { Eye, EyeOff, Mail, Lock } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Input } from "@components/ui/Input"
 import { Label } from "@components/ui/Label"
 import { useAuth } from "@context/AuthContext"
 import { useToast } from "@context/ToastContext"
-import { Logo } from "@components/shared/Logo"
+import { AuthShell } from "@components/layout/AuthShell"
 import { cn } from "@lib/utils"
+
+const demoAccounts = [
+  { label: "Customer", email: "customer@freshcart.ng" },
+  { label: "Staff", email: "staff@freshcart.ng" },
+  { label: "Rider", email: "rider@freshcart.ng" },
+  { label: "Admin", email: "admin@freshcart.ng" },
+  { label: "Super admin", email: "superadmin@freshcart.ng" },
+]
 
 export function SignInPage() {
   const navigate = useNavigate()
@@ -23,9 +31,9 @@ export function SignInPage() {
   const validate = () => {
     const errs: Record<string, string> = {}
     if (!email.trim()) errs.email = "Email is required"
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Invalid email format"
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address"
     if (!password) errs.password = "Password is required"
-    else if (password.length < 6) errs.password = "Password must be at least 6 characters"
+    else if (password.length < 6) errs.password = "At least 6 characters"
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -36,9 +44,8 @@ export function SignInPage() {
     setLoading(true)
     try {
       const user = await login(email, password)
-      toastSuccess("Welcome back!", `Signed in as ${user.name}`)
+      toastSuccess("Welcome back", `Signed in as ${user.name}`)
 
-      // Redirect based on authorized role or return path
       const fromPath = (location.state as any)?.from?.pathname
       if (fromPath && fromPath !== "/sign-in" && fromPath !== "/sign-up") {
         navigate(fromPath, { replace: true })
@@ -46,157 +53,122 @@ export function SignInPage() {
       }
 
       switch (user.role) {
-        case "super-admin":
-          navigate("/super-admin", { replace: true })
-          break
-        case "admin":
-          navigate("/admin", { replace: true })
-          break
-        case "staff":
-          navigate("/staff", { replace: true })
-          break
-        case "rider":
-          navigate("/rider", { replace: true })
-          break
-        default:
-          navigate("/account", { replace: true })
-          break
+        case "super-admin": navigate("/super-admin", { replace: true }); break
+        case "admin": navigate("/admin", { replace: true }); break
+        case "staff": navigate("/staff", { replace: true }); break
+        case "rider": navigate("/rider", { replace: true }); break
+        default: navigate("/account", { replace: true }); break
       }
     } catch (err: any) {
       const msg = err.message || "Invalid email or password"
       setErrors({ form: msg })
-      toastError("Authentication failed", msg)
+      toastError("Sign-in failed", msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const quickFillCredentials = (emailVal: string) => {
+  const quickFill = (emailVal: string) => {
     setEmail(emailVal)
     setPassword("FreshCart2026!")
     setErrors({})
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy-50 py-12 px-4 sm:px-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Logo className="mx-auto" />
-          <h1 className="mt-4 text-2xl font-bold text-navy-900">Welcome back</h1>
-          <p className="mt-2 text-sm text-navy-500">Sign in with your verified FreshCart credentials</p>
+    <AuthShell
+      title="Sign in"
+      subtitle="Access your basket, orders and saved addresses."
+      footer={
+        <p className="text-[12px] text-navy-500">
+          New to FreshCart?{" "}
+          <Link to="/sign-up" className="font-semibold text-fc-earth underline decoration-navy-300 underline-offset-2 hover:decoration-fc-earth">
+            Create an account
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {errors.form && (
+          <div role="alert" className="border-l-2 border-danger-500 bg-danger-50 px-3.5 py-2.5 text-[12px] text-danger-600">
+            {errors.form}
+          </div>
+        )}
+
+        <div>
+          <Label htmlFor="email">Email address</Label>
+          <div className="relative mt-1.5">
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-navy-400" />
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: "", form: "" })) }}
+              placeholder="you@example.com"
+              className={cn("pl-9", errors.email && "border-danger-500 focus:border-danger-500")}
+              autoComplete="email"
+              disabled={loading}
+              aria-invalid={!!errors.email}
+            />
+          </div>
+          {errors.email && <p className="mt-1 text-[11px] font-medium text-danger-600">{errors.email}</p>}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-navy-200 bg-white p-6 sm:p-8 shadow-sm" noValidate>
-          {errors.form && (
-            <div className="p-3 bg-danger-50 border border-danger-200 text-danger-700 rounded-lg text-sm">
-              {errors.form}
-            </div>
-          )}
-
-          <div>
-            <Label htmlFor="email">Email Address</Label>
-            <div className="relative mt-1">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: "", form: "" })) }}
-                placeholder="you@example.com"
-                className={cn("pl-9", errors.email && "border-danger-500 focus:border-danger-500")}
-                autoComplete="email"
-                disabled={loading}
-              />
-            </div>
-            {errors.email && <p className="mt-1 text-sm text-danger-600">{errors.email}</p>}
+        <div>
+          <div className="flex items-baseline justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link to="/forgot-password" className="text-[11px] font-semibold text-fc-leaf hover:underline">
+              Forgot password?
+            </Link>
           </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
-              <Link to="/forgot-password" className="text-sm font-medium text-fresh-700 hover:underline">
-                Forgot password?
-              </Link>
-            </div>
-            <div className="relative mt-1">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: "", form: "" })) }}
-                placeholder="••••••••"
-                className={cn("pl-9 pr-10", errors.password && "border-danger-500 focus:border-danger-500")}
-                autoComplete="current-password"
-                disabled={loading}
-              />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={loading}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {errors.password && <p className="mt-1 text-sm text-danger-600">{errors.password}</p>}
+          <div className="relative mt-1.5">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-navy-400" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: "", form: "" })) }}
+              placeholder="••••••••"
+              className={cn("pl-9 pr-10", errors.password && "border-danger-500 focus:border-danger-500")}
+              autoComplete="current-password"
+              disabled={loading}
+              aria-invalid={!!errors.password}
+            />
+            <button
+              type="button"
+              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-navy-400 transition-colors hover:text-fc-earth"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              disabled={loading}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
+          {errors.password && <p className="mt-1 text-[11px] font-medium text-danger-600">{errors.password}</p>}
+        </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={loading}>
-            {loading ? "Authenticating…" : "Sign In"}
-          </Button>
+        <Button type="submit" size="lg" className="mt-2 w-full rounded-none uppercase tracking-[0.06em]" disabled={loading}>
+          {loading ? "Signing in…" : "Sign in"}
+        </Button>
 
-          <p className="text-center text-sm text-navy-500">
-            Don't have an account? <Link to="/sign-up" className="font-medium text-fresh-700 hover:underline">Create one</Link>
-          </p>
-
-          <div className="pt-4 border-t border-navy-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-navy-400 uppercase tracking-wider flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5" /> Quick Fill Account Credentials
-              </span>
-              <span className="text-[11px] text-navy-400">Password: FreshCart2026!</span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => quickFillCredentials("customer@freshcart.ng")}
-                className="p-1.5 text-left rounded bg-navy-50 hover:bg-navy-100 text-navy-700 font-medium transition-colors border border-navy-200/60"
-              >
-                🛒 Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillCredentials("staff@freshcart.ng")}
-                className="p-1.5 text-left rounded bg-navy-50 hover:bg-navy-100 text-navy-700 font-medium transition-colors border border-navy-200/60"
-              >
-                📋 Staff
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillCredentials("rider@freshcart.ng")}
-                className="p-1.5 text-left rounded bg-navy-50 hover:bg-navy-100 text-navy-700 font-medium transition-colors border border-navy-200/60"
-              >
-                🛵 Rider
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillCredentials("admin@freshcart.ng")}
-                className="p-1.5 text-left rounded bg-navy-50 hover:bg-navy-100 text-navy-700 font-medium transition-colors border border-navy-200/60"
-              >
-                📊 Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillCredentials("superadmin@freshcart.ng")}
-                className="p-1.5 text-left rounded bg-navy-50 hover:bg-navy-100 text-navy-700 font-medium transition-colors border border-navy-200/60 col-span-2"
-              >
-                🔐 Super Admin (superadmin@freshcart.ng)
-              </button>
-            </div>
+        <div className="border-t border-fc-cream-200 pt-4">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-navy-400">Demo access</p>
+            <p className="text-[10px] text-navy-400">FreshCart2026!</p>
           </div>
-        </form>
-      </div>
-    </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {demoAccounts.map((a) => (
+              <button
+                key={a.email}
+                type="button"
+                onClick={() => quickFill(a.email)}
+                className="border border-fc-cream-200 px-2 py-1 text-[10px] font-semibold text-navy-600 transition-colors hover:border-fc-earth hover:text-fc-earth"
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </form>
+    </AuthShell>
   )
 }

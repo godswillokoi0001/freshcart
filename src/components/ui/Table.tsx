@@ -6,7 +6,7 @@ const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableE
     <div className="relative w-full overflow-auto">
       <table
         ref={ref}
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom border-collapse text-[13px]", className)}
         {...props}
       />
     </div>
@@ -18,7 +18,11 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b [&_tr]:border-navy-200", className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn("[&_tr]:border-b [&_tr]:border-navy-200", className)}
+    {...props}
+  />
 ))
 TableHeader.displayName = "TableHeader"
 
@@ -40,7 +44,7 @@ const TableFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tfoot
     ref={ref}
-    className={cn("border-t bg-navy-50 font-medium [&>tr]:last:border-b-0", className)}
+    className={cn("border-t border-navy-200 bg-navy-50 font-medium [&>tr]:last:border-b-0", className)}
     {...props}
   />
 ))
@@ -51,7 +55,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        "border-b border-navy-200 transition-colors hover:bg-navy-50/50 data-[state=selected]:bg-navy-50",
+        "border-b border-navy-100 transition-colors hover:bg-navy-50/70 data-[state=selected]:bg-fc-cream/70",
         className
       )}
       {...props}
@@ -67,7 +71,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-navy-500",
+      "h-10 whitespace-nowrap px-3 text-left align-middle text-[11px] font-bold uppercase tracking-[0.08em] text-navy-500",
       className
     )}
     {...props}
@@ -79,7 +83,7 @@ const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <td ref={ref} className={cn("p-3 align-middle", className)} {...props} />
+  <td ref={ref} className={cn("px-3 py-3 align-middle text-navy-700", className)} {...props} />
 ))
 TableCell.displayName = "TableCell"
 
@@ -89,7 +93,7 @@ const TableCaption = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <caption
     ref={ref}
-    className={cn("mt-4 text-sm text-navy-500", className)}
+    className={cn("mt-4 text-[13px] text-fc-smoke", className)}
     {...props}
   />
 ))

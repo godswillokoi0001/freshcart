@@ -1,205 +1,199 @@
-import * as React from "react"
 import { Link } from "react-router-dom"
 import { StatCard } from "@components/shared/StatCard"
 import { LineChart, DonutChart, BarChart } from "@components/shared/Charts"
-import { revenueSeries, ordersSeries, topProducts, statusDistribution, categoryRevenue, customerGrowth } from "@data/analytics"
-import { useOrders } from "@context/OrdersContext"
-import { products } from "@data/products"
-import { customers } from "@data/admin"
-import { formatNaira } from "@lib/format"
-import { DollarSign, ShoppingBag, Clock, AlertTriangle, Package, ChevronRight } from "lucide-react"
-import { Button } from "@components/ui/Button"
+import { formatNaira, formatDate } from "@lib/format"
+import { DollarSign, ShoppingBag, Clock, AlertTriangle, ArrowRight } from "lucide-react"
+import { OrderStatusBadge } from "@components/shared/StatusBadges"
+import { useApi } from "@services/api"
+
+function Panel({ title, hint, action, children, className = "" }: {
+  title: string
+  hint?: string
+  action?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={`border border-fc-cream-200 bg-white ${className}`}>
+      <div className="flex items-start justify-between gap-4 border-b border-fc-cream-200 px-4 py-3.5 sm:px-5">
+        <div>
+          <h2 className="text-[13px] font-bold tracking-tight text-fc-earth">{title}</h2>
+          {hint && <p className="mt-0.5 text-[10px] text-fc-smoke">{hint}</p>}
+        </div>
+        {action}
+      </div>
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
+  )
+}
+
+const warmPalette = ["#2C5A3A", "#B23A14", "#D9A648", "#3A6670", "#8A7B66", "#204328"]
 
 export function AdminDashboardPage() {
   const { orders } = useOrders()
-  const recentOrders = orders.slice(0, 6)
+  const recentOrders = orders.slice(0, 7)
   const pendingOrders = orders.filter((o) => o.status === "PENDING" || o.status === "CONFIRMED")
   const paidOrders = orders.filter((o) => o.paymentStatus === "PAID")
   const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0)
-
-  const lowStock = products.filter((p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK").slice(0, 5)
+  const averageOrder = paidOrders.length ? totalRevenue / paidOrders.length : 0
+  const lowStock = products
+    .filter((p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK")
+    .slice(0, 5)
   const recentCustomers = customers.slice(0, 5)
 
-  const stats = [
-    {
-      label: "Gross Revenue",
-      value: formatNaira(totalRevenue > 0 ? totalRevenue : 804200),
-      icon: DollarSign,
-      accent: "fresh" as const,
-      trend: { value: "+12.4% vs last week", positive: true },
-    },
-    {
-      label: "Total Orders",
-      value: String(orders.length > 0 ? orders.length : 101),
-      icon: ShoppingBag,
-      accent: "info" as const,
-      trend: { value: `${orders.length} active recorded`, positive: true },
-    },
-    {
-      label: "Pending Orders",
-      value: String(pendingOrders.length),
-      icon: Clock,
-      accent: "warning" as const,
-    },
-    {
-      label: "Low Stock Items",
-      value: String(lowStock.length),
-      icon: AlertTriangle,
-      accent: "danger" as const,
-    },
-  ]
-
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="space-y-5">
+      {/* Intro */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-navy-900">Admin Operations Dashboard</h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-navy-500">FreshCart Nigeria — Multi-Channel Business Operations</p>
+          <p className="eyebrow">Operations overview</p>
+          <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-navy-500">
+            {formatDate(new Date().toISOString())} — live trading position across
+            the storefront, warehouse and dispatch.
+          </p>
         </div>
-        <Button size="sm" asChild className="self-start sm:self-auto">
-          <Link to="/admin/orders">
-            Manage Orders <ChevronRight className="ml-1 h-3.5 w-3.5" />
+        <div className="flex items-center gap-2">
+          <Link to="/admin/reports" className="text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth">
+            Full report
           </Link>
-        </Button>
+          <Link
+            to="/admin/orders"
+            className="inline-flex items-center gap-2 bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800"
+          >
+            Manage orders <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <StatCard key={s.label} {...s} />
-        ))}
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Collected revenue" value={formatNaira(totalRevenue)} icon={DollarSign} accent="fresh" hint={`${paidOrders.length} paid orders`} />
+        <StatCard label="Orders" value={String(orders.length)} icon={ShoppingBag} accent="navy" hint="all channels" />
+        <StatCard label="Awaiting action" value={String(pendingOrders.length)} icon={Clock} accent="warning" hint="pending or confirmed" />
+        <StatCard label="Stock alerts" value={String(lowStock.length)} icon={AlertTriangle} accent="danger" hint="low or out of stock" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-6">
-          <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs overflow-hidden">
-            <h2 className="text-base font-bold text-navy-900">Revenue Performance Trend (30 Days)</h2>
-            <LineChart data={revenueSeries} height={260} className="mt-4" stroke="#16a34a" />
-          </section>
+      <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
+        <div className="space-y-5">
+          <Panel
+            title="Revenue, last 30 days"
+            hint={`Average order ${formatNaira(averageOrder)}`}
+            action={<span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-navy-400">Daily</span>}
+          >
+            <LineChart data={revenueSeries} height={240} stroke="#2C5A3A" />
+          </Panel>
 
-          <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs overflow-hidden">
-            <h2 className="text-base font-bold text-navy-900">Daily Order Volumes</h2>
-            <LineChart data={ordersSeries} height={260} className="mt-4" stroke="#0ea5e9" />
-          </section>
+          <Panel title="Recent orders" hint="Newest first" action={<Link to="/admin/orders" className="text-[11px] font-semibold text-fc-leaf hover:underline">View all</Link>}>
+            <div className="-mx-4 overflow-x-auto sm:-mx-5">
+              <table className="data-table min-w-[560px]">
+                <thead>
+                  <tr>
+                    <th className="pl-4 sm:pl-5">Order</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th className="text-right">Total</th>
+                    <th className="pr-4 text-right sm:pr-5">Placed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((o) => (
+                    <tr key={o.id}>
+                      <td className="pl-4 sm:pl-5">
+                        <Link to={`/admin/orders`} className="font-semibold text-fc-earth hover:text-fc-market">
+                          #{o.orderNumber}
+                        </Link>
+                      </td>
+                      <td className="max-w-[150px] truncate">{o.customerName}</td>
+                      <td><OrderStatusBadge status={o.status} /></td>
+                      <td className="tnum text-right font-semibold text-fc-earth">{formatNaira(o.total)}</td>
+                      <td className="pr-4 text-right text-[11px] text-navy-400 sm:pr-5">{formatDate(o.createdAt)}</td>
+                    </tr>
+                  ))}
+                  {recentOrders.length === 0 && (
+                    <tr><td colSpan={5} className="py-8 text-center text-fc-smoke">No orders recorded yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs flex flex-col items-center">
-              <h2 className="text-base font-bold text-navy-900 self-start mb-2">Order Status Distribution</h2>
-              <DonutChart data={statusDistribution} size={200} className="mt-2" />
-            </section>
-            <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs flex flex-col items-center">
-              <h2 className="text-base font-bold text-navy-900 self-start mb-2">Revenue by Category</h2>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Panel title="Order status" hint="Current distribution">
+              <DonutChart data={statusDistribution} size={168} />
+            </Panel>
+            <Panel title="Revenue by category" hint="Share of sales">
               <DonutChart
-                data={categoryRevenue.map((c, i) => ({
-                  label: c.label,
-                  value: c.value,
-                  color: ["#16a34a", "#0ea5e9", "#f59e0b", "#ef4444", "#8b5cf6", "#64748b"][i % 6],
-                }))}
-                size={200}
-                className="mt-2"
+                data={categoryRevenue.map((c, i) => ({ label: c.label, value: c.value, color: warmPalette[i % warmPalette.length] }))}
+                size={168}
               />
-            </section>
+            </Panel>
           </div>
+
+          <Panel title="Daily order volume" hint="Last 30 days">
+            <LineChart data={ordersSeries} height={180} stroke="#B23A14" />
+          </Panel>
+
+          <Panel title="Customer growth" hint="New accounts, six months">
+            <BarChart data={customerGrowth} horizontal color="#2C5A3A" />
+          </Panel>
         </div>
 
-        <div className="space-y-6">
-          <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-navy-900">Recent Live Orders</h2>
-              <Link to="/admin/orders" className="text-xs font-semibold text-fresh-700 hover:underline">
-                View All
-              </Link>
-            </div>
-            <div className="space-y-2.5">
-              {recentOrders.map((o) => (
-                <Link
-                  key={o.id}
-                  to={`/admin/orders`}
-                  className="flex items-center justify-between p-3 rounded-lg border border-navy-100 hover:bg-navy-50/60 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-100 text-navy-600">
-                      <Package className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-navy-900 text-sm truncate">#{o.orderNumber}</p>
-                      <p className="text-xs text-navy-500 truncate">
-                        {o.customerName} · {formatNaira(o.total)}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-navy-700 bg-navy-100 px-2 py-0.5 rounded-full shrink-0">
-                    {o.status}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
+        {/* Side rail */}
+        <div className="space-y-5">
+          <Panel title="Needs attention" hint={`${pendingOrders.length} orders awaiting confirmation`}>
+            {pendingOrders.length === 0 ? (
+              <p className="py-4 text-center text-[12px] text-fc-smoke">Queue is clear.</p>
+            ) : (
+              <ul className="divide-y divide-navy-100">
+                {pendingOrders.slice(0, 5).map((o) => (
+                  <li key={o.id}>
+                    <Link to="/admin/orders" className="-mx-2 flex items-center justify-between gap-3 px-2 py-2.5 transition-colors hover:bg-navy-50">
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-semibold text-fc-earth">#{o.orderNumber}</p>
+                        <p className="truncate text-[11px] text-fc-smoke">{o.customerName}</p>
+                      </div>
+                      <span className="tnum shrink-0 text-[12px] font-semibold text-fc-earth">{formatNaira(o.total)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-          <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-navy-900">Inventory Alerts</h2>
-              <Link to="/admin/inventory" className="text-xs font-semibold text-fresh-700 hover:underline">
-                Manage
-              </Link>
-            </div>
-            <div className="space-y-2.5">
+          <Panel title="Inventory alerts" action={<Link to="/admin/inventory" className="text-[11px] font-semibold text-fc-leaf hover:underline">Manage</Link>}>
+            <ul className="divide-y divide-navy-100">
               {lowStock.map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-navy-100">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-danger-50 text-danger-600">
-                      <AlertTriangle className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-navy-900 text-sm truncate">{p.name}</p>
-                      <p className="text-xs text-navy-500 truncate">
-                        {p.stock} left · {p.unit}
-                      </p>
-                    </div>
+                <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-semibold text-fc-earth">{p.name}</p>
+                    <p className="text-[11px] text-fc-smoke">{p.stock} left · {p.unit}</p>
                   </div>
-                  <span className="text-xs font-semibold text-danger-600 shrink-0">{p.stockStatus}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-navy-900">Recent Customers</h2>
-              <Link to="/admin/customers" className="text-xs font-semibold text-fresh-700 hover:underline">
-                View All
-              </Link>
-            </div>
-            <div className="space-y-2.5">
-              {recentCustomers.map((c) => (
-                <div key={c.id} className="flex items-center justify-between p-3 rounded-lg border border-navy-100">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fresh-100 text-fresh-700 font-bold text-xs">
-                      {c.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-navy-900 text-sm truncate">{c.name}</p>
-                      <p className="text-xs text-navy-500 truncate">
-                        {c.ordersCount} orders · {formatNaira(c.totalSpent)}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-medium text-fresh-700 bg-fresh-50 px-2 py-0.5 rounded-full shrink-0">
-                    Active
+                  <span className={`shrink-0 text-[10px] font-bold uppercase tracking-[0.06em] ${p.stockStatus === "OUT_OF_STOCK" ? "text-danger-600" : "text-warning-700"}`}>
+                    {p.stockStatus === "OUT_OF_STOCK" ? "Out" : "Low"}
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
-          </section>
+              {lowStock.length === 0 && <li className="py-3 text-center text-[12px] text-fc-smoke">All stock levels healthy.</li>}
+            </ul>
+          </Panel>
+
+          <Panel title="New customers" action={<Link to="/admin/customers" className="text-[11px] font-semibold text-fc-leaf hover:underline">View all</Link>}>
+            <ul className="divide-y divide-navy-100">
+              {recentCustomers.map((c) => (
+                <li key={c.id} className="flex items-center gap-2.5 py-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-fc-cream text-[10px] font-bold text-fc-earth">
+                    {c.name.split(" ").map((n) => n[0]).join("")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-semibold text-fc-earth">{c.name}</p>
+                    <p className="text-[10px] text-fc-smoke">{c.ordersCount} orders · {formatNaira(c.totalSpent)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
         </div>
       </div>
-
-      <section className="rounded-xl border border-navy-200 bg-white p-4 sm:p-6 shadow-xs">
-        <h2 className="mb-4 text-base font-bold text-navy-900">Customer Growth Momentum (6 Months)</h2>
-        <BarChart data={customerGrowth} horizontal className="mt-4" />
-      </section>
     </div>
   )
 }

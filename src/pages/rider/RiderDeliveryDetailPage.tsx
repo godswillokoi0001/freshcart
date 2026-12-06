@@ -65,8 +65,8 @@ export function RiderDeliveryDetailPage() {
   if (!order) {
     return (
       <div className="py-16 text-center">
-        <h1 className="text-xl font-bold text-slate-900">Delivery not found</h1>
-        <p className="text-xs text-slate-500 mt-1">This delivery assignment could not be found.</p>
+        <h1 className="text-xl font-bold text-navy-900">Delivery not found</h1>
+        <p className="text-xs text-navy-500 mt-1">This delivery assignment could not be found.</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate("/rider/deliveries")}>
           <ChevronLeft className="h-4 w-4 mr-1" /> Back to Deliveries
         </Button>
@@ -95,14 +95,19 @@ export function RiderDeliveryDetailPage() {
     }
   }
 
-  const handleCompleteDelivery = () => {
+  const handleCompleteDelivery = async () => {
     if (!signatureData) {
       error("Signature Required", "Please have the recipient sign on screen to confirm receipt.")
       return
     }
-    updateOrderStatus(order.id, "DELIVERED")
-    setShowProof(false)
-    success("Delivery Completed", `Order #${order.orderNumber} successfully delivered!`)
+    try {
+      await riderApi.submitProofOfDelivery(order.id, { recipientName: order.customerName, signatureBase64: signatureData, deliveryNotes: order.deliveryNotes })
+      updateOrderStatus(order.id, "DELIVERED")
+      setShowProof(false)
+      success("Delivery Completed", `Order #${order.orderNumber} successfully delivered!`)
+    } catch (err: any) {
+      error("Submission error", err.message || "Failed to submit proof of delivery")
+    }
   }
 
   // Canvas drawing handlers
@@ -169,12 +174,12 @@ export function RiderDeliveryDetailPage() {
         </Button>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">{order.orderNumber}</h1>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+            <h1 className="text-xl font-bold text-navy-900">{order.orderNumber}</h1>
+            <span className="rounded-full bg-fc-leaf-100 px-2 py-0.5 text-xs font-bold text-fc-leaf-700">
               {riderStepMap[currentStepIdx].step.replace(/_/g, " ")}
             </span>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-navy-500">
             {order.customerName} · {order.address.city}
           </p>
         </div>
@@ -182,31 +187,31 @@ export function RiderDeliveryDetailPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Customer contact & instructions card */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="font-bold text-slate-900 text-sm">Customer &amp; Drop-off Details</h2>
+        <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+          <h2 className="font-bold text-navy-900 text-sm">Customer &amp; Drop-off Details</h2>
           <div className="mt-3 space-y-2.5 text-xs">
-            <div className="flex items-center gap-2.5 text-slate-700">
-              <User className="h-4 w-4 text-emerald-700 shrink-0" />
-              <span className="font-bold text-slate-900">{order.customerName}</span>
+            <div className="flex items-center gap-2.5 text-navy-700">
+              <User className="h-4 w-4 text-fc-leaf-700 shrink-0" />
+              <span className="font-bold text-navy-900">{order.customerName}</span>
             </div>
-            <div className="flex items-center justify-between gap-2 text-slate-700">
+            <div className="flex items-center justify-between gap-2 text-navy-700">
               <div className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 text-emerald-700 shrink-0" />
+                <Phone className="h-4 w-4 text-fc-leaf-700 shrink-0" />
                 <span>{order.customerPhone}</span>
               </div>
               <a
                 href={`tel:${order.customerPhone}`}
-                className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                className="inline-flex items-center rounded-[2px] bg-fc-leaf-50 px-2.5 py-1 text-xs font-bold text-fc-leaf-700 hover:bg-fc-leaf-100"
               >
                 <Phone className="h-3 w-3 mr-1" /> Call Customer
               </a>
             </div>
-            <div className="flex items-start gap-2.5 text-slate-700">
-              <MapPin className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 text-navy-700">
+              <MapPin className="h-4 w-4 text-fc-leaf-700 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{fullAddress}</span>
             </div>
             {order.deliveryNotes && (
-              <div className="flex items-start gap-2.5 rounded-lg bg-amber-50 p-2 text-amber-900">
+              <div className="flex items-start gap-2.5 rounded-[2px] bg-amber-50 p-2 text-amber-900">
                 <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
                 <span>Note: {order.deliveryNotes}</span>
               </div>
@@ -215,8 +220,8 @@ export function RiderDeliveryDetailPage() {
         </section>
 
         {/* Step Progress & Action Card */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="font-bold text-slate-900 text-sm">Trip Progression</h2>
+        <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+          <h2 className="font-bold text-navy-900 text-sm">Trip Progression</h2>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {riderStepMap.map((s, i) => (
               <span
@@ -224,10 +229,10 @@ export function RiderDeliveryDetailPage() {
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
                   i < currentStepIdx
-                    ? "bg-emerald-100 text-emerald-800"
+                    ? "bg-fc-leaf-100 text-fc-leaf-700"
                     : i === currentStepIdx
-                    ? "bg-emerald-700 text-white font-bold"
-                    : "bg-slate-100 text-slate-400"
+                    ? "bg-fc-leaf-700 text-white font-bold"
+                    : "bg-navy-100 text-navy-400"
                 )}
               >
                 {i < currentStepIdx && <Check className="h-3 w-3" />}
@@ -254,35 +259,35 @@ export function RiderDeliveryDetailPage() {
       </div>
 
       {/* Interactive Turn-by-turn Navigation Card */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+        <div className="flex items-center justify-between border-b border-navy-100 pb-3">
           <div className="flex items-center gap-2">
-            <Navigation className="h-4 w-4 text-emerald-700" />
-            <h2 className="font-bold text-slate-900 text-sm">Transit Route to Destination</h2>
+            <Navigation className="h-4 w-4 text-fc-leaf-700" />
+            <h2 className="font-bold text-navy-900 text-sm">Transit Route to Destination</h2>
           </div>
-          <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
+          <span className="text-xs font-bold text-fc-leaf-700 bg-fc-leaf-50 px-2 py-0.5 rounded-[2px]">
             Est. 18 mins (4.6 km)
           </span>
         </div>
 
         {/* Visual Map/Route Blueprint */}
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
+        <div className="mt-4 rounded-[2px] border border-navy-200 bg-navy-50 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-navy-600 mb-2">
             <span>FreshCart Hub (Ikeja Fulfillment)</span>
             <span>{order.address.city} Customer Gate</span>
           </div>
 
           {/* Graphical Route bar */}
           <div className="relative flex items-center justify-between py-2">
-            <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-navy-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-600 transition-all duration-500 rounded-full"
+                className="h-full bg-fc-leaf transition-all duration-500 rounded-full"
                 style={{ width: `${(currentStepIdx / 4) * 100}%` }}
               />
             </div>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-2 flex items-center justify-between text-xs text-navy-500">
             <span>Dispatched</span>
             <span>En Route via Major Arterial</span>
             <span>Arrived</span>
@@ -294,28 +299,28 @@ export function RiderDeliveryDetailPage() {
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-colors shadow-xs"
+            className="flex items-center justify-center gap-2 w-full rounded-[2px] border border-navy-300 bg-white py-2.5 text-xs font-bold text-navy-800 hover:bg-navy-50 transition-colors"
           >
-            <Navigation className="h-4 w-4 text-emerald-700" />
+            <Navigation className="h-4 w-4 text-fc-leaf-700" />
             Open Navigation in Google Maps
-            <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+            <ExternalLink className="h-3.5 w-3.5 text-navy-400" />
           </a>
         </div>
       </section>
 
       {/* Ordered Items Preview for Rider Verification */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <h2 className="font-bold text-slate-900 text-sm">
+      <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+        <h2 className="font-bold text-navy-900 text-sm">
           Grocery Package Contents ({order.items.length} items)
         </h2>
-        <div className="mt-3 divide-y divide-slate-100 text-xs">
+        <div className="mt-3 divide-y divide-navy-100 text-xs">
           {order.items.map((item, idx) => (
             <div key={idx} className="flex items-center justify-between py-2.5">
               <div>
-                <p className="font-bold text-slate-900">{item.name}</p>
-                <p className="text-slate-500">{item.unit} · {item.brand}</p>
+                <p className="font-bold text-navy-900">{item.name}</p>
+                <p className="text-navy-500">{item.unit} · {item.brand}</p>
               </div>
-              <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+              <span className="font-semibold text-navy-700 bg-navy-100 px-2 py-0.5 rounded">
                 Qty: {item.quantity}
               </span>
             </div>
@@ -329,24 +334,24 @@ export function RiderDeliveryDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Recipient Proof of Delivery</AlertDialogTitle>
             <AlertDialogDescription>
-              Have customer <span className="font-bold text-slate-900">{order.customerName}</span> draw their signature below to confirm order receipt.
+              Have customer <span className="font-bold text-navy-900">{order.customerName}</span> draw their signature below to confirm order receipt.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="mt-3 space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-slate-700">Digital Signature Pad</label>
+                <label className="text-xs font-bold text-navy-700">Digital Signature Pad</label>
                 <button
                   type="button"
                   onClick={clearCanvas}
-                  className="text-xs text-rose-600 hover:underline flex items-center gap-1"
+                  className="text-xs text-danger-600 hover:underline flex items-center gap-1"
                 >
                   <Eraser className="h-3 w-3" /> Clear
                 </button>
               </div>
 
-              <div className="rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/30 p-1">
+              <div className="rounded-[2px] border-2 border-dashed border-fc-amber bg-fc-leaf-50/30 p-1">
                 <canvas
                   ref={canvasRef}
                   width={380}
@@ -358,10 +363,10 @@ export function RiderDeliveryDetailPage() {
                   onTouchStart={startDrawing}
                   onTouchMove={draw}
                   onTouchEnd={stopDrawing}
-                  className="touch-none w-full h-36 bg-white rounded-lg cursor-crosshair"
+                  className="touch-none w-full h-36 bg-white rounded-[2px] cursor-crosshair"
                 />
               </div>
-              <p className="mt-1 text-[11px] text-slate-400 text-center">
+              <p className="mt-1 text-[11px] text-navy-400 text-center">
                 Draw signature using finger on mobile or mouse pointer
               </p>
             </div>

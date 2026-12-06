@@ -53,10 +53,10 @@ export function RiderProfilePage() {
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-navy-900">Earnings Summary</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-navy-200 bg-white p-4"><dt className="text-sm text-navy-500">Today</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦9,500</dd></div>
-          <div className="rounded-lg border border-navy-200 bg-white p-4"><dt className="text-sm text-navy-500">This Week</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦61,200</dd></div>
-          <div className="rounded-lg border border-navy-200 bg-white p-4"><dt className="text-sm text-navy-500">This Month</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦245,800</dd></div>
-          <div className="rounded-lg border border-navy-200 bg-white p-4"><dt className="text-sm text-navy-500">Total</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦1,847,200</dd></div>
+          <div className="rounded-[2px] border border-fc-cream-200 bg-white p-4"><dt className="text-sm text-navy-500">Today</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦9,500</dd></div>
+          <div className="rounded-[2px] border border-fc-cream-200 bg-white p-4"><dt className="text-sm text-navy-500">This Week</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦61,200</dd></div>
+          <div className="rounded-[2px] border border-fc-cream-200 bg-white p-4"><dt className="text-sm text-navy-500">This Month</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦245,800</dd></div>
+          <div className="rounded-[2px] border border-fc-cream-200 bg-white p-4"><dt className="text-sm text-navy-500">Total</dt><dd className="mt-1 text-2xl font-bold text-navy-900">₦1,847,200</dd></div>
         </div>
       </section>
 
@@ -76,7 +76,7 @@ export function RiderProfilePage() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-navy-900">Performance</h2>
-        <dl className="rounded-lg border border-navy-200 bg-white p-4 space-y-2 text-sm">
+        <dl className="rounded-[2px] border border-fc-cream-200 bg-white p-4 space-y-2 text-sm">
           <div className="flex justify-between"><dt className="text-navy-500">Total Deliveries</dt><dd className="font-medium text-navy-900">486</dd></div>
           <div className="flex justify-between"><dt className="text-navy-500">Rating</dt><dd className="font-medium text-navy-900">4.8 ★</dd></div>
           <div className="flex justify-between"><dt className="text-navy-500">On-time Rate</dt><dd className="font-medium text-navy-900">97%</dd></div>

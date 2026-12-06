@@ -54,11 +54,11 @@ export function AdminDeliveriesPage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-900">Pending Assignments</h2>
             </div>
-            <div className="rounded-lg border border-navy-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
+            <div className="rounded-[2px] border border-fc-cream-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
               {filtered.filter(d => d.status === "UNASSIGNED").map(d => (
                 <div key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 hover:bg-navy-50/70 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-400">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] bg-navy-50 text-navy-400">
                       <Truck className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -82,12 +82,12 @@ export function AdminDeliveriesPage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-900">Active Deliveries</h2>
             </div>
-            <div className="rounded-lg border border-navy-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
+            <div className="rounded-[2px] border border-fc-cream-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
               {filtered.filter(d => d.status !== "UNASSIGNED" && d.status !== "DELIVERED").map(d => (
                 <Link key={d.id} to="#" className="block p-3.5 sm:p-4 hover:bg-navy-50/70 transition-colors">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-fresh-50">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] bg-fresh-50">
                         <Package className="h-5 w-5 text-fresh-700" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -112,11 +112,11 @@ export function AdminDeliveriesPage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-900">Completed Today</h2>
             </div>
-            <div className="rounded-lg border border-navy-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
+            <div className="rounded-[2px] border border-fc-cream-200 bg-white divide-y divide-navy-100 shadow-2xs overflow-hidden">
               {filtered.filter(d => d.status === "DELIVERED").slice(0, 10).map(d => (
                 <div key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 hover:bg-navy-50/70 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success-50">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] bg-success-50">
                       <CheckCircle2 className="h-5 w-5 text-success-600" />
                     </div>
                     <div className="min-w-0">
@@ -135,11 +135,11 @@ export function AdminDeliveriesPage() {
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section className="rounded-lg border border-navy-200 bg-white p-4 sm:p-6 shadow-2xs">
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-4 sm:p-6 shadow-2xs">
             <h2 className="text-lg font-semibold text-navy-900">Available Riders</h2>
             <div className="mt-4 space-y-2">
               {availableRiders.map(r => (
-                <div key={r.id} className="flex items-center justify-between gap-2 p-3 rounded-lg border border-navy-100 hover:bg-navy-50 transition-colors">
+                <div key={r.id} className="flex items-center justify-between gap-2 p-3 rounded-[2px] border border-navy-100 hover:bg-navy-50 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fresh-100 text-fresh-700 font-bold text-xs">
                       {r.name.split(" ").map(n => n[0]).join("")}
@@ -155,7 +155,7 @@ export function AdminDeliveriesPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-navy-200 bg-white p-4 sm:p-6 shadow-2xs">
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-4 sm:p-6 shadow-2xs">
             <h2 className="text-lg font-semibold text-navy-900">Quick Assign</h2>
             <p className="mt-1 text-xs text-navy-500">Select a delivery and a rider, then click Assign.</p>
             <div className="mt-4 space-y-3">

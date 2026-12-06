@@ -51,8 +51,8 @@ export function StaffOrderDetailPage() {
   if (!order) {
     return (
       <div className="container py-16 text-center">
-        <h1 className="text-xl font-bold text-slate-900">Order not found</h1>
-        <p className="mt-2 text-sm text-slate-500">The requested order does not exist or has been removed.</p>
+        <h1 className="text-xl font-bold text-navy-900">Order not found</h1>
+        <p className="mt-2 text-sm text-navy-500">The requested order does not exist or has been removed.</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate("/staff/orders")}>
           <ChevronLeft className="h-4 w-4 mr-1" /> Back to Orders
         </Button>
@@ -96,10 +96,10 @@ export function StaffOrderDetailPage() {
         </Button>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">{order.orderNumber}</h1>
+            <h1 className="text-xl font-bold text-navy-900">{order.orderNumber}</h1>
             <OrderStatusBadge status={order.status} />
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-navy-500">
             {order.customerName} · {formatDate(order.createdAt)} · {order.customerPhone}
           </p>
         </div>
@@ -125,22 +125,22 @@ export function StaffOrderDetailPage() {
         {/* Left Column: Items picking & workflow */}
         <div className="space-y-6">
           {/* Items Picking Card */}
-          <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white">
+            <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
               <div>
-                <h2 className="font-bold text-slate-900">Grocery Packing List ({order.items.length})</h2>
-                <p className="text-xs text-slate-500">Check each product into the fulfillment tote</p>
+                <h2 className="font-bold text-navy-900">Grocery Packing List ({order.items.length})</h2>
+                <p className="text-xs text-navy-500">Check each product into the fulfillment tote</p>
               </div>
-              <span className="text-xs font-semibold text-emerald-800">
+              <span className="text-xs font-semibold text-fc-leaf-700">
                 {Object.values(picked).filter((s) => s === "PICKED").length} of {order.items.length} Picked
               </span>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-navy-100">
               {order.items.map((item, i) => (
                 <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
                   <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[2px] border border-navy-200 bg-navy-50">
                       <ProductImage
                         productName={item.name}
                         imageUrl={item.imageUrl}
@@ -149,17 +149,17 @@ export function StaffOrderDetailPage() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900 truncate text-sm">{item.name}</p>
-                      <p className="text-xs text-slate-500">{item.brand} · {item.unit}</p>
+                      <p className="font-semibold text-navy-900 truncate text-sm">{item.name}</p>
+                      <p className="text-xs text-navy-500">{item.brand} · {item.unit}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                     <div className="text-right">
-                      <p className="font-bold text-slate-900 text-sm whitespace-nowrap">
+                      <p className="font-bold text-navy-900 text-sm whitespace-nowrap">
                         {formatNaira(item.price * item.quantity)}
                       </p>
-                      <span className="text-xs text-slate-400">Qty: {item.quantity}</span>
+                      <span className="text-xs text-navy-400">Qty: {item.quantity}</span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export function StaffOrderDetailPage() {
                       <select
                         value={picked[item.productId] ?? ""}
                         onChange={(e) => handlePick(item.productId, e.target.value as any)}
-                        className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+                        className="h-8 rounded-[2px] border border-navy-300 bg-white px-2 text-xs font-medium text-navy-800 focus:border-fc-leaf focus:outline-none"
                       >
                         <option value="">Action</option>
                         <option value="PICKED">✓ Picked</option>
@@ -182,7 +182,7 @@ export function StaffOrderDetailPage() {
             </div>
 
             {Object.entries(subNotes).length > 0 && (
-              <div className="border-t border-slate-100 p-4 bg-amber-50/60 rounded-b-xl">
+              <div className="border-t border-navy-100 p-4 bg-amber-50/60 rounded-b-xl">
                 <p className="font-bold text-amber-900 text-xs">Customer Substitutions</p>
                 <ul className="mt-1 space-y-1 text-xs">
                   {Object.entries(subNotes).map(([pid, note]) => (
@@ -196,17 +196,17 @@ export function StaffOrderDetailPage() {
           </section>
 
           {/* Status Workflow Progress */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="font-bold text-slate-900 text-sm">Fulfillment Stage Progression</h2>
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6">
+            <h2 className="font-bold text-navy-900 text-sm">Fulfillment Stage Progression</h2>
             <div className="mt-4 flex flex-wrap gap-2">
               {statusFlow.map((s, i) => (
                 <span
                   key={s}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    i < currentIndex ? "bg-emerald-100 text-emerald-800" :
-                    i === currentIndex ? "bg-emerald-700 text-white font-bold" :
-                    "bg-slate-100 text-slate-400"
+                    i < currentIndex ? "bg-fc-leaf-100 text-fc-leaf-700" :
+                    i === currentIndex ? "bg-fc-leaf-700 text-white font-bold" :
+                    "bg-navy-100 text-navy-400"
                   )}
                 >
                   {i < currentIndex && <Check className="h-3 w-3" />}
@@ -220,17 +220,17 @@ export function StaffOrderDetailPage() {
         {/* Right Column: Customer & Delivery Info */}
         <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           {/* Dispatch Assignment */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Truck className="h-4 w-4 text-emerald-700" /> Dispatch Assignment
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+            <h3 className="font-bold text-navy-900 text-sm flex items-center gap-2">
+              <Truck className="h-4 w-4 text-fc-leaf-700" /> Dispatch Assignment
             </h3>
             <div className="mt-3">
-              <label className="block text-xs font-semibold text-slate-600">Assign Delivery Rider</label>
+              <label className="block text-xs font-semibold text-navy-600">Assign Delivery Rider</label>
               <div className="mt-1 flex gap-2">
                 <select
                   value={selectedRider}
                   onChange={(e) => setSelectedRider(e.target.value)}
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500"
+                  className="flex-1 rounded-[2px] border border-navy-300 bg-white px-2.5 py-1.5 text-xs text-navy-900 focus:border-fc-leaf"
                 >
                   <option value="Michael Eze">Michael Eze (VI / Lekki)</option>
                   <option value="David Okafor">David Okafor (Ikeja / Maryland)</option>
@@ -241,7 +241,7 @@ export function StaffOrderDetailPage() {
                 </Button>
               </div>
               {order.riderName && (
-                <p className="mt-2 text-xs text-emerald-800 font-medium">
+                <p className="mt-2 text-xs text-fc-leaf-700 font-medium">
                   Currently Assigned: <span className="font-bold">{order.riderName}</span>
                 </p>
               )}
@@ -249,27 +249,27 @@ export function StaffOrderDetailPage() {
           </section>
 
           {/* Order Summary & Financials */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h3 className="font-bold text-slate-900 text-sm">Customer &amp; Payment</h3>
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+            <h3 className="font-bold text-navy-900 text-sm">Customer &amp; Payment</h3>
             <dl className="mt-3 space-y-2 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Customer</dt>
-                <dd className="font-bold text-slate-900">{order.customerName}</dd>
+                <dt className="text-navy-500">Customer</dt>
+                <dd className="font-bold text-navy-900">{order.customerName}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Phone</dt>
-                <dd className="font-semibold text-slate-900">{order.customerPhone}</dd>
+                <dt className="text-navy-500">Phone</dt>
+                <dd className="font-semibold text-navy-900">{order.customerPhone}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Delivery Slot</dt>
-                <dd className="font-medium text-slate-900">{order.deliverySlot}</dd>
+                <dt className="text-navy-500">Delivery Slot</dt>
+                <dd className="font-medium text-navy-900">{order.deliverySlot}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Payment</dt>
-                <dd className="font-medium text-slate-900">{order.paymentMethod}</dd>
+                <dt className="text-navy-500">Payment</dt>
+                <dd className="font-medium text-navy-900">{order.paymentMethod}</dd>
               </div>
               <div className="flex justify-between items-center">
-                <dt className="text-slate-500">Payment Status</dt>
+                <dt className="text-navy-500">Payment Status</dt>
                 <dd><PaymentStatusBadge status={order.paymentStatus} /></dd>
               </div>
             </dl>
@@ -278,20 +278,20 @@ export function StaffOrderDetailPage() {
 
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Subtotal</dt>
-                <dd className="font-medium text-slate-900">{formatNaira(order.subtotal)}</dd>
+                <dt className="text-navy-500">Subtotal</dt>
+                <dd className="font-medium text-navy-900">{formatNaira(order.subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Delivery</dt>
-                <dd className="font-medium text-slate-900">{formatNaira(order.deliveryFee)}</dd>
+                <dt className="text-navy-500">Delivery</dt>
+                <dd className="font-medium text-navy-900">{formatNaira(order.deliveryFee)}</dd>
               </div>
               {order.discount > 0 && (
-                <div className="flex justify-between text-emerald-700">
+                <div className="flex justify-between text-fc-leaf-700">
                   <dt>Discount</dt>
                   <dd>−{formatNaira(order.discount)}</dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-slate-100 pt-2 font-bold text-sm text-slate-900">
+              <div className="flex justify-between border-t border-navy-100 pt-2 font-bold text-sm text-navy-900">
                 <dt>Total</dt>
                 <dd>{formatNaira(order.total)}</dd>
               </div>
@@ -299,10 +299,10 @@ export function StaffOrderDetailPage() {
           </section>
 
           {/* Delivery Address */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h3 className="font-bold text-slate-900 text-sm">Delivery Destination</h3>
-            <div className="mt-2 text-xs text-slate-600 leading-relaxed">
-              <p className="font-bold text-slate-900">{order.address.fullName}</p>
+          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-5">
+            <h3 className="font-bold text-navy-900 text-sm">Delivery Destination</h3>
+            <div className="mt-2 text-xs text-navy-600 leading-relaxed">
+              <p className="font-bold text-navy-900">{order.address.fullName}</p>
               <p>{order.address.phone}</p>
               <p>{order.address.line1}</p>
               {order.address.line2 && <p>{order.address.line2}</p>}

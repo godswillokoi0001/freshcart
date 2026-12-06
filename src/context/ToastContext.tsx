@@ -12,6 +12,7 @@ type ToastItem = {
 interface ToastContextValue {
   toast: (t: Omit<ToastItem, "id">) => void
   success: (title: string, description?: string) => void
+  info: (title: string, description?: string) => void
   error: (title: string, description?: string) => void
 }
 
@@ -32,13 +33,17 @@ export function AppToastProvider({ children }: { children: React.ReactNode }) {
     (title: string, description?: string) => toast({ title, description, variant: "success" }),
     [toast]
   )
+  const info = React.useCallback(
+    (title: string, description?: string) => toast({ title, description }),
+    [toast]
+  )
   const error = React.useCallback(
     (title: string, description?: string) => toast({ title, description, variant: "destructive" }),
     [toast]
   )
 
   return (
-    <ToastContext.Provider value={{ toast, success, error }}>
+    <ToastContext.Provider value={{ toast, success, info, error }}>
       {children}
       <ToastProvider swipeDirection="right">
         {items.map((t) => (

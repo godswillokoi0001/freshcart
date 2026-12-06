@@ -1,115 +1,110 @@
 import * as React from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { Mail, CheckCircle2, AlertCircle, Clock } from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { CheckCircle2, AlertCircle, Clock } from "lucide-react"
 import { Button } from "@components/ui/Button"
-import { useAuth } from "@context/AuthContext"
 import { useToast } from "@context/ToastContext"
-import { Logo } from "@components/shared/Logo"
+import { AuthShell } from "@components/layout/AuthShell"
+import { Link } from "react-router-dom"
 
 export function VerifyEmailPage() {
   const navigate = useNavigate()
-  const [, setParams] = useSearchParams()
-  const { signIn } = useAuth()
-  const { success, error } = useToast()
+  const { success } = useToast()
   const token = new URLSearchParams(window.location.search).get("token")
   const [verified, setVerified] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
-  const [errorMsg, setErrorMsg] = React.useState("")
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-navy-50 py-12">
-        <div className="w-full max-w-md rounded-lg border border-navy-200 bg-white p-6 text-center shadow-sm">
-          <Logo className="mx-auto" />
-          <div className="mx-auto mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-100 text-danger-600">
-            <AlertCircle className="h-6 w-6" />
+      <AuthShell title="Verification link invalid" subtitle="This link is missing its token or has already been used.">
+        <div className="border border-fc-cream-200 bg-white p-6 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-danger-50 text-danger-600">
+            <AlertCircle className="h-5 w-5" />
           </div>
-          <h1 className="mt-4 text-xl font-bold text-navy-900">Invalid Verification Link</h1>
-          <p className="mt-2 text-sm text-navy-500">This email verification link is missing or invalid.</p>
-          <Button className="mt-6 w-full" asChild><Link to="/sign-in">Sign In</Link></Button>
+          <p className="mt-4 text-[13px] leading-relaxed text-navy-500">
+            Sign in and we'll send a fresh verification email from your account.
+          </p>
+          <Button className="mt-5 w-full rounded-none" asChild>
+            <Link to="/sign-in">Go to sign in</Link>
+          </Button>
         </div>
-      </div>
+      </AuthShell>
     )
   }
 
   const handleVerify = async (e: React.MouseEvent) => {
     e.preventDefault()
     setLoading(true)
-    setErrorMsg("")
     await new Promise((r) => setTimeout(r, 800))
     setVerified(true)
     setLoading(false)
-    success("Email verified!", "Your account is now active.")
+    success("Email verified", "Your account is now active.")
     setTimeout(() => navigate("/sign-in"), 1500)
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy-50 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Logo className="mx-auto" />
-          <h1 className="mt-4 text-2xl font-bold text-navy-900">
-            {verified ? "Email Verified!" : "Verify Your Email"}
-          </h1>
-          <p className="mt-2 text-sm text-navy-500">
-            {verified
-              ? "Your email has been verified. Redirecting to sign in…"
-              : "Enter the 6-digit code sent to your email, or click the verification link."}
-          </p>
-        </div>
+    <AuthShell
+      title={verified ? "Email verified" : "Verify your email"}
+      subtitle={
+        verified
+          ? "Your account is active. Taking you to sign in…"
+          : "Confirm this address so we can send order and delivery updates."
+      }
+    >
+      {!verified ? (
+        <div className="border border-fc-cream-200 bg-white">
+          <div className="flex items-center justify-between border-b border-fc-cream-200 px-5 py-3.5">
+            <span className="text-[11px] text-fc-smoke">Verification token</span>
+            <code className="bg-fc-cream px-2 py-0.5 font-mono text-[11px] text-fc-earth">{token.slice(0, 8)}…</code>
+          </div>
+          <div className="space-y-4 p-5">
+            <p className="flex items-center gap-2 text-[11px] text-fc-smoke">
+              <Clock className="h-3.5 w-3.5 text-navy-400" /> This link expires 24 hours after it was sent.
+            </p>
 
-        {!verified ? (
-          <div className="space-y-4 rounded-lg border border-navy-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between text-sm text-navy-500">
-              <span>Verification token</span>
-              <code className="font-mono text-navy-700 bg-navy-100 px-2 py-0.5 rounded">{token.slice(0, 8)}…</code>
-            </div>
-
-            <div className="flex items-center gap-3 text-sm text-navy-500">
-              <Clock className="h-4 w-4" />
-              <span>This link expires in 24 hours.</span>
-            </div>
-
-            <Button className="w-full" size="lg" onClick={handleVerify} disabled={loading}>
-              {loading ? "Verifying…" : "Verify Email"}
+            <Button className="w-full rounded-none uppercase tracking-[0.06em]" size="lg" onClick={handleVerify} disabled={loading}>
+              {loading ? "Verifying…" : "Verify email"}
             </Button>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-navy-200" /></div>
-              <div className="relative flex justify-center text-sm"><span className="bg-white px-2 text-navy-400">Or enter code manually</span></div>
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-fc-cream-200" /></div>
+              <div className="relative flex justify-center text-[10px] uppercase tracking-[0.1em]">
+                <span className="bg-white px-2 text-navy-400">or enter the code</span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-6 gap-1.5">
               {[...Array(6)].map((_, i) => (
                 <input
                   key={i}
                   type="text"
                   maxLength={1}
                   inputMode="numeric"
-                  className="h-12 w-12 text-center text-2xl font-bold rounded-lg border border-navy-200 focus:border-fresh-500 focus:outline-none focus:ring-1 focus:ring-fresh-500"
+                  aria-label={`Verification digit ${i + 1}`}
+                  className="h-11 w-full border border-navy-300 bg-white text-center text-[17px] font-bold text-fc-earth outline-none transition-colors focus:border-fc-earth"
                   autoComplete="one-time-code"
                   disabled={loading}
                 />
               ))}
             </div>
 
-            <p className="text-center text-sm text-navy-500">
-              Didn't receive the code? <Button variant="ghost" size="sm" className="p-0" onClick={() => success("Resend initiated", "A new verification code has been sent to your email.")}>Resend</Button>
-            </p>
+            <button
+              type="button"
+              onClick={() => success("Code resent", "A new verification code is on its way.")}
+              className="w-full text-center text-[11px] font-semibold text-fc-leaf hover:underline"
+            >
+              Didn't receive it? Resend
+            </button>
           </div>
-        ) : (
-          <div className="rounded-lg border-2 border-fresh-600 bg-fresh-50 p-8 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-fresh-100 text-fresh-600">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-            <h2 className="mt-4 text-xl font-bold text-navy-900">Email Verified!</h2>
-            <p className="mt-2 text-sm text-navy-600">Welcome to FreshCart. Redirecting…</p>
-            <div className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-fresh-100">
-              <div className="h-full bg-fresh-600 animate-[progress_1.5s_ease-out_forwards]" style={{ width: "100%" }} />
-            </div>
+        </div>
+      ) : (
+        <div className="border border-fc-leaf-100 bg-fc-leaf-50 p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-fc-leaf text-white">
+            <CheckCircle2 className="h-6 w-6" />
           </div>
-        )}
-      </div>
-    </div>
+          <p className="mt-4 text-[13px] font-semibold text-fc-leaf-700">Welcome to FreshCart.</p>
+          <p className="mt-1 text-[12px] text-fc-leaf-700/70">Redirecting to sign in…</p>
+        </div>
+      )}
+    </AuthShell>
   )
 }

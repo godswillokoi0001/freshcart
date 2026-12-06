@@ -11,7 +11,7 @@ export function SuperAdminPermissionsPage() {
         <p className="mt-1 text-sm text-navy-400">Manage role-based access control for the platform.</p>
       </div>
 
-      <div className="rounded-lg border border-navy-800 bg-navy-950 p-6">
+      <div className="rounded-[2px] border border-navy-800 bg-navy-950 p-6">
         <h2 className="text-lg font-semibold text-white">Role Permissions Matrix</h2>
         <p className="mt-1 text-sm text-navy-400">Define what each role can access in the system.</p>
 
@@ -41,12 +41,12 @@ export function SuperAdminPermissionsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-navy-800 bg-navy-950 p-6">
+      <div className="rounded-[2px] border border-navy-800 bg-navy-950 p-6">
         <h2 className="text-lg font-semibold text-white">Custom Role Builder</h2>
         <p className="mt-1 text-sm text-navy-400">Create custom roles with specific permissions.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {permissionMatrix[0].permissions.map(perm => (
-            <label key={perm} className="flex items-center gap-2 p-3 rounded-lg border border-navy-800 hover:bg-navy-900 cursor-pointer">
+            <label key={perm} className="flex items-center gap-2 p-3 rounded-[2px] border border-navy-800 hover:bg-navy-900 cursor-pointer">
               <input type="checkbox" className="h-4 w-4 rounded border-navy-600 text-fresh-500 focus:ring-fresh-500" />
               <span className="text-sm text-white">{perm}</span>
             </label>

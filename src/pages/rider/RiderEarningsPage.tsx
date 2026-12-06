@@ -43,23 +43,23 @@ export function RiderEarningsPage() {
         <StatCard label="Avg / Delivery" value={formatNaira(totalDeliveries ? weekEarnings / totalDeliveries : 0)} icon={TrendingUp} accent="warning" />
       </div>
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6">
+      <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-navy-900">Daily Earnings (This Week)</h2>
         <LineChart data={dailyData} height={200} className="mt-4" />
       </section>
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6">
+      <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-navy-900">Weekly Earnings (This Month)</h2>
         <BarChart data={weeklyData} horizontal className="mt-4" />
       </section>
 
-      <section className="rounded-lg border border-navy-200 bg-white p-6">
+      <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-navy-900">Recent Deliveries</h2>
         <div className="mt-4 space-y-2">
           {completedWeek.slice(0, 10).map((d) => (
-            <div key={d.id} className="flex items-center justify-between rounded-lg border border-navy-200 bg-white p-3">
+            <div key={d.id} className="flex items-center justify-between rounded-[2px] border border-fc-cream-200 bg-white p-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-50"><CheckCircle2 className="h-4 w-4 text-success-600" /></div>
+                <div className="flex h-8 w-8 items-center justify-center rounded-[2px] bg-success-50"><CheckCircle2 className="h-4 w-4 text-success-600" /></div>
                 <div>
                   <p className="font-medium text-navy-900">{d.orderId}</p>
                   <p className="text-sm text-navy-500">{d.area} · {formatNaira(d.deliveryFee)}</p>

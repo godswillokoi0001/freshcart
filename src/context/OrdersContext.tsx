@@ -1,20 +1,14 @@
 import * as React from "react"
 import type { Order, OrderStatus, Address, OrderItem, OrderTimelineEvent, PaymentStatus } from "@app-types/index"
-import { orders as customerOrders, addresses as initialAddresses } from "@data/orders"
-import { adminOrders } from "@data/admin-orders"
 import { useToast } from "./ToastContext"
 import { useAuth } from "./AuthContext"
 import { orderApi, addressApi } from "../services/api"
-
-const combinedInitialOrders: Order[] = [
-  ...customerOrders,
-  ...adminOrders.filter((ao) => !customerOrders.some((co) => co.orderNumber === ao.orderNumber)),
-]
 
 interface OrdersContextValue {
   orders: Order[]
   addresses: Address[]
   loading: boolean
+  error: string | null
   createOrder: (data: {
     customerId: string
     customerName: string
@@ -28,18 +22,19 @@ interface OrdersContextValue {
     paymentMethod: "Card" | "Bank Transfer" | "Pay on Delivery"
     paymentStatus?: PaymentStatus
     address: Address
+    deliverySlotId: string
     deliverySlot: string
     deliveryNotes?: string
     couponCode?: string
-  }) => Promise<Order>
+  }) => Promise<{ order: Order; serverSubtotal: number; serverDeliveryFee: number; serverDiscount: number; serverTotal: number }>
   updateOrderStatus: (orderId: string, status: OrderStatus, note?: string) => Promise<void>
-  assignRider: (orderId: string, riderId: string, riderName: string) => Promise<void>
+  assignRider: (orderId: string, riderId: string, riderName?: string) => Promise<void>
   updateOrderItemStatus: (
     orderId: string,
     productId: string,
-    pickedStatus: "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED",
+    pickedStatus: "PENDING" | "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED",
     substitutionNote?: string
-  ) => void
+  ) => Promise<void>
   cancelOrder: (orderId: string, reason?: string) => Promise<void>
   getOrder: (idOrNumber: string) => Order | undefined
   fetchOrderById: (idOrNumber: string) => Promise<Order | null>
@@ -50,9 +45,6 @@ interface OrdersContextValue {
 }
 
 const OrdersContext = React.createContext<OrdersContextValue | null>(null)
-
-const ORDERS_STORAGE_KEY = "freshcart-orders"
-const ADDRESSES_STORAGE_KEY = "freshcart-addresses"
 
 function buildTimeline(status: OrderStatus, placedAt: string): OrderTimelineEvent[] {
   const t = (hours: number) => new Date(new Date(placedAt).getTime() + hours * 3600 * 1000).toISOString()
@@ -66,7 +58,6 @@ function buildTimeline(status: OrderStatus, placedAt: string): OrderTimelineEven
     { label: "Out for delivery", timestamp: t(2.5) },
     { label: "Delivered", timestamp: t(3.5) },
   ]
-
   const statusIdx: Record<OrderStatus, number> = {
     PENDING: 0,
     CONFIRMED: 2,
@@ -77,7 +68,6 @@ function buildTimeline(status: OrderStatus, placedAt: string): OrderTimelineEven
     DELIVERED: 7,
     CANCELLED: 1,
   }
-
   const upto = statusIdx[status] ?? 0
   return base.map((e, i) => ({
     label: e.label,
@@ -87,46 +77,28 @@ function buildTimeline(status: OrderStatus, placedAt: string): OrderTimelineEven
   }))
 }
 
-function loadOrders(): Order[] {
-  try {
-    const raw = localStorage.getItem(ORDERS_STORAGE_KEY)
-    if (!raw) return combinedInitialOrders
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : combinedInitialOrders
-  } catch {
-    return combinedInitialOrders
-  }
-}
-
-function loadAddresses(): Address[] {
-  try {
-    const raw = localStorage.getItem(ADDRESSES_STORAGE_KEY)
-    if (!raw) return initialAddresses
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialAddresses
-  } catch {
-    return initialAddresses
-  }
-}
-
 export function OrdersProvider({ children }: { children: React.ReactNode }) {
-  const [orders, setOrders] = React.useState<Order[]>(loadOrders)
-  const [addresses, setAddresses] = React.useState<Address[]>(loadAddresses)
+  const [orders, setOrders] = React.useState<Order[]>([])
+  const [addresses, setAddresses] = React.useState<Address[]>([])
   const [loading, setLoading] = React.useState(false)
-  const { success, error } = useToast()
+  const [error, setError] = React.useState<string | null>(null)
+  const { success } = useToast()
   const { isSignedIn, token } = useAuth()
 
-  // Fetch real data from backend when signed in
+  const fetchOrder = React.useCallback(async (idOrNumber: string) => {
+    const ord = await orderApi.get(idOrNumber)
+    return ord as Order
+  }, [])
+
   const refreshOrders = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
     try {
-      setLoading(true)
       const backendOrders = await orderApi.list()
-      if (Array.isArray(backendOrders) && backendOrders.length > 0) {
-        setOrders(backendOrders)
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(backendOrders))
-      }
-    } catch (e) {
-      console.warn("Could not fetch backend orders, using cached:", e)
+      setOrders(Array.isArray(backendOrders) ? (backendOrders as Order[]) : [])
+    } catch (e: any) {
+      setError(e.message || "Could not load your orders.")
+      throw e
     } finally {
       setLoading(false)
     }
@@ -135,200 +107,120 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
   const refreshAddresses = React.useCallback(async () => {
     try {
       const backendAddrs = await addressApi.list()
-      if (Array.isArray(backendAddrs) && backendAddrs.length > 0) {
-        setAddresses(backendAddrs)
-        localStorage.setItem(ADDRESSES_STORAGE_KEY, JSON.stringify(backendAddrs))
-      }
-    } catch (e) {
-      console.warn("Could not fetch backend addresses:", e)
+      setAddresses(Array.isArray(backendAddrs) ? (backendAddrs as Address[]) : [])
+    } catch (e: any) {
+      setError(e.message || "Could not load your saved addresses.")
     }
   }, [])
 
   React.useEffect(() => {
     if (isSignedIn && token) {
-      refreshOrders()
-      refreshAddresses()
+      refreshOrders().catch(() => {})
+      refreshAddresses().catch(() => {})
+    } else if (!isSignedIn) {
+      setOrders([])
+      setAddresses([])
+      setError(null)
     }
   }, [isSignedIn, token, refreshOrders, refreshAddresses])
 
-  React.useEffect(() => {
-    try {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders))
-    } catch (e) {
-      console.error("Failed to persist orders:", e)
-    }
-  }, [orders])
-
-  React.useEffect(() => {
-    try {
-      localStorage.setItem(ADDRESSES_STORAGE_KEY, JSON.stringify(addresses))
-    } catch (e) {
-      console.error("Failed to persist addresses:", e)
-    }
-  }, [addresses])
-
   const createOrder = React.useCallback(
-    async (data: {
-      customerId: string
-      customerName: string
-      customerEmail?: string
-      customerPhone: string
-      items: OrderItem[]
-      subtotal: number
-      deliveryFee: number
-      discount: number
-      total: number
-      paymentMethod: "Card" | "Bank Transfer" | "Pay on Delivery"
-      paymentStatus?: PaymentStatus
-      address: Address
-      deliverySlot: string
-      deliveryNotes?: string
-      couponCode?: string
-    }): Promise<Order> => {
-      try {
-        const checkoutPayload = {
-          items: data.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-          deliveryAddress: data.address,
-          deliverySlot: data.deliverySlot,
-          deliveryNotes: data.deliveryNotes,
-          paymentMethod: data.paymentMethod,
-          couponCode: data.couponCode,
-          customerEmail: data.customerEmail,
-          guestEmail: data.customerEmail,
-        }
+    async (data: Parameters<OrdersContextValue["createOrder"]>[0]) => {
+      // No optimistic/local fallback: if the backend fails, checkout fails.
+      const res = await orderApi.checkout({
+        items: data.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        deliveryAddress: data.address,
+        deliverySlotId: data.deliverySlotId,
+        deliverySlot: data.deliverySlot,
+        deliveryNotes: data.deliveryNotes,
+        paymentMethod: data.paymentMethod,
+        couponCode: data.couponCode,
+        guestEmail: data.customerEmail,
+      })
 
-        const res = await orderApi.checkout(checkoutPayload)
-        const now = new Date().toISOString()
+      const now = new Date().toISOString()
+      const newOrder: Order = {
+        id: res.orderId,
+        orderNumber: res.orderNumber,
+        customerId: data.customerId,
+        customerName: data.customerName,
+        customerPhone: data.customerPhone,
+        items: data.items.map((i) => ({ ...i, pickedStatus: "PENDING" })),
+        subtotal: res.subtotal,
+        deliveryFee: res.deliveryFee,
+        discount: res.discount,
+        total: res.total,
+        paymentMethod: data.paymentMethod,
+        paymentStatus: (res.paymentStatus as PaymentStatus) || "PENDING",
+        status: (res.status as OrderStatus) || "PENDING",
+        address: data.address,
+        deliverySlot: data.deliverySlot,
+        deliveryNotes: data.deliveryNotes,
+        createdAt: now,
+        timeline: buildTimeline((res.status as OrderStatus) || "PENDING", now),
+        couponCode: data.couponCode,
+      }
 
-        const newOrder: Order = {
-          id: res.orderId,
-          orderNumber: res.orderNumber,
-          customerId: data.customerId,
-          customerName: data.customerName,
-          customerPhone: data.customerPhone,
-          items: data.items,
-          subtotal: res.subtotal,
-          deliveryFee: res.deliveryFee,
-          discount: res.discount,
-          total: res.total,
-          paymentMethod: data.paymentMethod,
-          paymentStatus: (res.paymentStatus as PaymentStatus) || (data.paymentMethod === "Pay on Delivery" ? "PENDING" : "PAID"),
-          status: (res.status as OrderStatus) || "CONFIRMED",
-          address: data.address,
-          deliverySlot: data.deliverySlot,
-          deliveryNotes: data.deliveryNotes,
-          createdAt: now,
-          timeline: buildTimeline((res.status as OrderStatus) || "CONFIRMED", now),
-          couponCode: data.couponCode,
-        }
-
-        setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)])
-        success("Order Placed Successfully", `Order ${res.orderNumber} is confirmed!`)
-        return newOrder
-      } catch (err: any) {
-        console.warn("Backend checkout error, using optimistic order:", err)
-        // Fallback local creation
-        const randomNum = Math.floor(10000 + Math.random() * 90000)
-        const orderNumber = `FC-${randomNum}`
-        const orderId = `ord-${Date.now()}`
-        const now = new Date().toISOString()
-
-        const fallbackOrder: Order = {
-          id: orderId,
-          orderNumber,
-          customerId: data.customerId,
-          customerName: data.customerName,
-          customerPhone: data.customerPhone,
-          items: data.items,
-          subtotal: data.subtotal,
-          deliveryFee: data.deliveryFee,
-          discount: data.discount,
-          total: data.total,
-          paymentMethod: data.paymentMethod,
-          paymentStatus: data.paymentStatus ?? (data.paymentMethod === "Pay on Delivery" ? "PENDING" : "PAID"),
-          status: "CONFIRMED",
-          address: data.address,
-          deliverySlot: data.deliverySlot,
-          deliveryNotes: data.deliveryNotes,
-          createdAt: now,
-          timeline: buildTimeline("CONFIRMED", now),
-          couponCode: data.couponCode,
-        }
-
-        setOrders((prev) => [fallbackOrder, ...prev])
-        success("Order Placed Successfully", `Order ${orderNumber} is confirmed!`)
-        return fallbackOrder
+      setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)])
+      return {
+        order: newOrder,
+        serverSubtotal: res.subtotal,
+        serverDeliveryFee: res.deliveryFee,
+        serverDiscount: res.discount,
+        serverTotal: res.total,
       }
     },
-    [success]
+    []
   )
+
+  const refreshOne = React.useCallback(async (orderId: string) => {
+    const fresh = await fetchOrder(orderId)
+    setOrders((prev) => {
+      const exists = prev.some((o) => o.id === fresh.id)
+      return exists ? prev.map((o) => (o.id === fresh.id ? fresh : o)) : [fresh, ...prev]
+    })
+    return fresh
+  }, [fetchOrder])
 
   const updateOrderStatus = React.useCallback(
     async (orderId: string, status: OrderStatus, note?: string) => {
-      try {
-        await orderApi.updateStatus(orderId, { status, note })
-      } catch (e) {
-        console.warn("Backend status update:", e)
-      }
-
-      setOrders((prev) =>
-        prev.map((o) => {
-          if (o.id !== orderId && o.orderNumber !== orderId) return o
-          return {
-            ...o,
-            status,
-            paymentStatus: status === "DELIVERED" && o.paymentMethod === "Pay on Delivery" ? "PAID" : o.paymentStatus,
-            timeline: buildTimeline(status, o.createdAt),
-          }
-        })
-      )
+      await orderApi.updateStatus(orderId, { status, note })
+      await refreshOne(orderId)
       success("Status Updated", `Order updated to ${status.replace(/_/g, " ")}`)
     },
-    [success]
+    [refreshOne, success]
   )
 
   const assignRider = React.useCallback(
-    async (orderId: string, riderId: string, riderName: string) => {
-      try {
-        await orderApi.updateStatus(orderId, { status: "OUT_FOR_DELIVERY", riderId, riderName })
-      } catch (e) {
-        console.warn("Backend assign rider error:", e)
-      }
-
-      setOrders((prev) =>
-        prev.map((o) => {
-          if (o.id !== orderId && o.orderNumber !== orderId) return o
-          return {
-            ...o,
-            riderId,
-            riderName,
-            status: "OUT_FOR_DELIVERY",
-            timeline: buildTimeline("OUT_FOR_DELIVERY", o.createdAt),
-          }
-        })
-      )
-      success("Rider Assigned", `${riderName} assigned to deliver.`)
+    async (orderId: string, riderId: string, riderName?: string) => {
+      await orderApi.assignRider(orderId, riderId)
+      await refreshOne(orderId)
+      success("Rider Assigned", `${riderName || "Rider"} assigned to deliver.`)
     },
-    [success]
+    [refreshOne, success]
   )
 
   const updateOrderItemStatus = React.useCallback(
-    (
+    async (
       orderId: string,
       productId: string,
-      pickedStatus: "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED",
+      pickedStatus: "PENDING" | "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED",
       substitutionNote?: string
     ) => {
+      await orderApi.updateItemStatus(orderId, productId, pickedStatus, substitutionNote)
       setOrders((prev) =>
-        prev.map((o) => {
-          if (o.id !== orderId && o.orderNumber !== orderId) return o
-          const updatedItems = o.items.map((it) =>
-            it.productId === productId
-              ? { ...it, pickedStatus, substitutionNote: substitutionNote ?? it.substitutionNote }
-              : it
-          )
-          return { ...o, items: updatedItems }
-        })
+        prev.map((o) =>
+          o.id === orderId || o.orderNumber === orderId
+            ? {
+                ...o,
+                items: o.items.map((it) =>
+                  it.productId === productId
+                    ? { ...it, pickedStatus, substitutionNote: substitutionNote ?? it.substitutionNote }
+                    : it
+                ),
+              }
+            : o
+        )
       )
     },
     []
@@ -336,102 +228,52 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
 
   const cancelOrder = React.useCallback(
     async (orderId: string, reason?: string) => {
-      try {
-        await orderApi.cancel(orderId, reason)
-      } catch (e: any) {
-        console.warn("Backend cancel error:", e)
-      }
-
-      setOrders((prev) =>
-        prev.map((o) => {
-          if (o.id !== orderId && o.orderNumber !== orderId) return o
-          return {
-            ...o,
-            status: "CANCELLED",
-            timeline: buildTimeline("CANCELLED", o.createdAt),
-          }
-        })
-      )
+      await orderApi.cancel(orderId, reason)
+      await refreshOne(orderId)
       success("Order Cancelled", reason ?? "Your order has been cancelled.")
     },
-    [success]
+    [refreshOne, success]
   )
 
   const getOrder = React.useCallback(
-    (idOrNumber: string) => {
-      return orders.find((o) => o.id === idOrNumber || o.orderNumber.toUpperCase() === idOrNumber.toUpperCase())
-    },
+    (idOrNumber: string) =>
+      orders.find(
+        (o) => o.id === idOrNumber || o.orderNumber.toUpperCase() === idOrNumber.toUpperCase()
+      ),
     [orders]
   )
 
-  const fetchOrderById = React.useCallback(async (idOrNumber: string): Promise<Order | null> => {
-    try {
-      const ord = await orderApi.get(idOrNumber)
-      if (ord) {
-        setOrders((prev) => [ord, ...prev.filter((o) => o.id !== ord.id && o.orderNumber !== ord.orderNumber)])
-        return ord
-      }
-    } catch (e) {
-      console.warn("Backend fetchOrderById:", e)
-    }
-    return null
-  }, [])
-
-  const addAddress = React.useCallback(
-    async (addrData: Omit<Address, "id">): Promise<Address> => {
-      try {
-        const res = await addressApi.create(addrData)
-        setAddresses((prev) => {
-          if (res.isDefault) {
-            return [res, ...prev.map((a) => ({ ...a, isDefault: false }))]
-          }
-          return [...prev, res]
-        })
-        success("Address Saved", `${res.label} address has been added.`)
-        return res
-      } catch (err: any) {
-        console.warn("Backend add address error, fallback:", err)
-        const newAddr: Address = {
-          ...addrData,
-          id: `addr-${Date.now()}`,
-        }
-        setAddresses((prev) => {
-          if (newAddr.isDefault) {
-            return [newAddr, ...prev.map((a) => ({ ...a, isDefault: false }))]
-          }
-          return [...prev, newAddr]
-        })
-        success("Address Saved", `${newAddr.label} address has been added.`)
-        return newAddr
-      }
+  const fetchOrderById = React.useCallback(
+    async (idOrNumber: string): Promise<Order | null> => {
+      const ord = await fetchOrder(idOrNumber)
+      if (!ord) return null
+      setOrders((prev) => [ord, ...prev.filter((o) => o.id !== ord.id && o.orderNumber !== ord.orderNumber)])
+      return ord
     },
-    [success]
+    [fetchOrder]
   )
+
+  const addAddress = React.useCallback(async (addrData: Omit<Address, "id">): Promise<Address> => {
+    const res = (await addressApi.create(addrData)) as Address
+    setAddresses((prev) => {
+      const without = prev.filter((a) => a.id !== res.id)
+      return res.isDefault ? [res, ...without.map((a) => ({ ...a, isDefault: false }))] : [...without, res]
+    })
+    success("Address Saved", `${res.label} address has been added.`)
+    return res
+  }, [success])
 
   const setDefaultAddress = React.useCallback(
     async (addressId: string) => {
-      try {
-        await addressApi.setDefault(addressId)
-      } catch (e) {
-        console.warn(e)
-      }
-      setAddresses((prev) =>
-        prev.map((a) => ({
-          ...a,
-          isDefault: a.id === addressId,
-        }))
-      )
+      await addressApi.setDefault(addressId)
+      setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === addressId })))
     },
     []
   )
 
   const deleteAddress = React.useCallback(
     async (addressId: string) => {
-      try {
-        await addressApi.delete(addressId)
-      } catch (e) {
-        console.warn(e)
-      }
+      await addressApi.delete(addressId)
       setAddresses((prev) => prev.filter((a) => a.id !== addressId))
       success("Address Removed", "The delivery address was deleted.")
     },
@@ -444,6 +286,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         orders,
         addresses,
         loading,
+        error,
         createOrder,
         updateOrderStatus,
         assignRider,

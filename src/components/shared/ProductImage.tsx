@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ShoppingBag, Package } from "lucide-react"
+import { Package } from "lucide-react"
 import { categoryVisual } from "@lib/catalog"
 import { cn } from "@lib/utils"
 
@@ -12,6 +12,10 @@ interface ProductImageProps {
   size?: "sm" | "md" | "lg" | "xl"
 }
 
+/**
+ * ProductImage — consistent 1:1 photographic presentation with a warm,
+ * branded fallback. No icons competing with real photography.
+ */
 export function ProductImage({ productName, categoryName = "Groceries", imageUrl, alt, className, size = "md" }: ProductImageProps) {
   const visual = categoryVisual(categoryName)
   const [imgError, setImgError] = React.useState(false)
@@ -32,33 +36,28 @@ export function ProductImage({ productName, categoryName = "Groceries", imageUrl
     .toUpperCase()
 
   const iconSizes = {
-    sm: "h-5 w-5",
-    md: "h-8 w-8",
-    lg: "h-12 w-12",
-    xl: "h-16 w-16",
+    sm: "h-4 w-4",
+    md: "h-6 w-6",
+    lg: "h-8 w-8",
+    xl: "h-10 w-10",
   }
 
   const showImage = Boolean(imageUrl) && !imgError
 
   return (
     <div
-      className={cn(
-        "relative flex items-center justify-center overflow-hidden bg-slate-50 transition-colors",
-        className
-      )}
-      style={{ backgroundColor: visual.tint }}
+      className={cn("relative flex items-center justify-center overflow-hidden", className)}
+      style={{ backgroundColor: showImage ? "var(--color-navy-100)" : visual.tint }}
     >
       {showImage ? (
         <>
-          {!loaded && (
-            <div className="absolute inset-0 animate-pulse bg-slate-200/60" />
-          )}
+          {!loaded && <div className="absolute inset-0 animate-pulse bg-navy-100" />}
           <img
             src={imageUrl}
             alt={alt ?? productName}
             className={cn(
-              "h-full w-full object-cover transition-all duration-300",
-              loaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
+              "h-full w-full object-cover transition-opacity duration-500",
+              loaded ? "opacity-100" : "opacity-0"
             )}
             loading="lazy"
             onLoad={() => setLoaded(true)}
@@ -66,30 +65,15 @@ export function ProductImage({ productName, categoryName = "Groceries", imageUrl
           />
         </>
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center p-3 select-none text-center">
-          <div
-            className="flex items-center justify-center rounded-full p-2.5 shadow-xs"
-            style={{ backgroundColor: `${visual.accent}20`, color: visual.accent }}
-          >
-            {size === "sm" ? (
-              <ShoppingBag className={iconSizes[size]} />
-            ) : (
-              <Package className={iconSizes[size]} />
-            )}
-          </div>
+        <div className="flex h-full w-full select-none flex-col items-center justify-center gap-1.5 p-3 text-center">
+          <Package className={cn("opacity-50", iconSizes[size])} style={{ color: visual.accent }} strokeWidth={1.4} />
           {size !== "sm" && (
-            <span
-              className="mt-2 text-[11px] font-bold tracking-wider uppercase text-slate-700 max-w-[90%] truncate"
-            >
+            <span className="max-w-full truncate text-[10px] font-bold uppercase tracking-[0.14em] text-fc-earth/40">
               {initials || categoryName}
             </span>
           )}
-          <span className="text-[9px] font-medium text-slate-500 uppercase tracking-widest mt-0.5">
-            {categoryName}
-          </span>
         </div>
       )}
     </div>
   )
 }
-

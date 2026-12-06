@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { Heart, ShoppingBag, Plus, Minus } from "lucide-react"
+import { Heart, Plus, Minus, Check } from "lucide-react"
 import type { Product } from "@app-types/index"
 import { formatNaira, discountPercent } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
@@ -9,170 +9,139 @@ import { useWishlist } from "@context/WishlistContext"
 import { cn } from "@lib/utils"
 
 /**
- * ProductCard — sharp-corner market-stall style.
- *
- * Design decisions vs. the previous version:
- * - border-radius: 0 (sharp corners — price-card directness)
- * - border: 1px solid fc-cream-200 at rest, 2px solid fc-leaf on hover (no lift, no shadow)
- * - Price in fc-earth font-bold (no slate-900 tinted-black)
- * - Add-to-cart: fc-market CTA (no emerald-700)
- * - Discount badge: sharp rectangle, fc-market (no pill, no rounded-md)
- * - Brand label: normal case, no uppercase tracking-wider
- * - No hover:-translate-y-* anywhere
+ * ProductCard — a shelf label, not a marketing tile.
+ * Brand, name, unit, rating and price in strict hierarchy.
+ * The add action stays visible and honest on every breakpoint.
  */
 export function ProductCard({ product, className }: { product: Product; className?: string }) {
   const { addItem, setQuantity, getQuantity } = useCart()
   const { has, toggle } = useWishlist()
   const discount = discountPercent(product.price, product.compareAtPrice)
   const outOfStock = product.stockStatus === "OUT_OF_STOCK"
-  const lowStock = product.stockStatus === "LOW_STOCK" || (product.stock > 0 && product.stock <= 5)
+  const lowStock = !outOfStock && (product.stockStatus === "LOW_STOCK" || (product.stock > 0 && product.stock <= 5))
   const inCartQty = getQuantity(product.id)
 
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden bg-white transition-colors duration-150",
-        "border border-fc-cream-200 hover:border-fc-leaf",
+        "group relative flex flex-col bg-white transition-colors duration-200 hover:bg-[#FFFDF9]",
         className
       )}
-      style={{ borderRadius: 0 }}
     >
-      {/* Wishlist toggle */}
-      <button
-        type="button"
-        aria-label={has(product.id) ? "Remove from wishlist" : "Save to wishlist"}
-        onClick={(e) => {
-          e.preventDefault()
-          toggle(product)
-        }}
-        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center bg-white/90 shadow-sm ring-1 ring-fc-cream-200 transition-colors hover:bg-white active:scale-90"
-        style={{ borderRadius: 0 }}
-      >
-        <Heart
-          className={cn(
-            "h-3.5 w-3.5 transition-colors",
-            has(product.id) ? "fill-danger-500 text-danger-500" : "text-fc-smoke hover:text-fc-earth"
-          )}
-        />
-      </button>
+      {/* Image */}
+      <div className="relative overflow-hidden bg-fc-chalk">
+        <Link to={`/products/${product.slug}`} className="block overflow-hidden" tabIndex={-1} aria-hidden="true">
+          <ProductImage
+            productName={product.name}
+            categoryName={product.categoryName}
+            imageUrl={product.imageUrl}
+            className="aspect-square w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            size="md"
+          />
+        </Link>
 
-      {/* Product image */}
-      <Link to={`/products/${product.slug}`} className="relative block overflow-hidden">
-        <ProductImage
-          productName={product.name}
-          categoryName={product.categoryName}
-          imageUrl={product.imageUrl}
-          className="aspect-square w-full object-cover"
-          size="md"
-        />
-
-        {/* Discount badge — sharp rectangle, fc-market */}
         {discount && discount > 0 && (
-          <span
-            className="absolute left-0 top-3 bg-fc-market px-2.5 py-0.5 text-[11px] font-bold text-white"
-            style={{ borderRadius: 0 }}
-          >
-            {discount}% OFF
+          <span className="absolute left-0 top-0 bg-fc-market px-2 py-1 text-[10px] font-bold tracking-[0.04em] text-white">
+            −{discount}%
+          </span>
+        )}
+        {lowStock && (
+          <span className="absolute bottom-2 left-2 bg-fc-earth/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-fc-cream">
+            {product.stock} left
           </span>
         )}
 
-        {/* Out of stock overlay */}
+        <button
+          type="button"
+          aria-label={has(product.id) ? "Remove from wishlist" : "Save to wishlist"}
+          aria-pressed={has(product.id)}
+          onClick={() => toggle(product)}
+          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center bg-white/85 text-fc-earth opacity-100 backdrop-blur-sm transition-all hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        >
+          <Heart
+            className={cn(
+              "h-3.5 w-3.5 transition-colors",
+              has(product.id) ? "fill-fc-market text-fc-market" : "text-navy-500"
+            )}
+          />
+        </button>
+
         {outOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-fc-chalk/80">
-            <span className="bg-fc-earth px-3 py-1 text-xs font-semibold text-fc-cream">
-              Out of stock
+          <div className="absolute inset-0 flex items-center justify-center bg-fc-chalk/75 backdrop-blur-[1px]">
+            <span className="bg-fc-earth px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-fc-cream">
+              Sold out
             </span>
           </div>
         )}
-      </Link>
+      </div>
 
-      {/* Product info */}
-      <div className="flex flex-1 flex-col p-3.5">
-        {/* Brand — normal case, no uppercase tracking */}
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-fc-leaf line-clamp-1">
+      {/* Details */}
+      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-fc-leaf">
             {product.brand}
           </span>
-          <span className="text-xs text-fc-smoke shrink-0">{product.unit}</span>
+          <span className="shrink-0 text-[10px] text-fc-smoke">{product.unit}</span>
         </div>
 
         <Link
           to={`/products/${product.slug}`}
-          className="mt-1 line-clamp-2 text-sm font-semibold text-fc-earth hover:text-fc-market transition-colors"
+          className="mt-1 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug text-fc-earth transition-colors hover:text-fc-market"
         >
           {product.name}
         </Link>
 
-        <div className="mt-1 flex items-center gap-1.5">
+        <div className="mt-1.5">
           <RatingStars rating={product.rating} count={product.reviewCount} />
         </div>
 
-        {lowStock && !outOfStock && (
-          <p className="mt-1 text-[11px] font-medium text-warning-600">
-            Only {product.stock} left
-          </p>
-        )}
-
-        {/* Price and cart action */}
-        <div className="mt-auto pt-3">
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-bold text-fc-earth">
-              {formatNaira(product.price)}
-            </span>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <div className="min-w-0">
+            <p className="tnum text-[15px] font-bold leading-none text-fc-earth">{formatNaira(product.price)}</p>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <span className="text-xs text-fc-smoke line-through">
+              <p className="tnum mt-1 text-[10px] leading-none text-fc-smoke line-through">
                 {formatNaira(product.compareAtPrice)}
-              </span>
+              </p>
             )}
           </div>
 
-          <div className="mt-2">
-            {outOfStock ? (
-              <button
-                disabled
-                className="w-full bg-fc-cream py-2 text-xs font-semibold text-fc-smoke cursor-not-allowed"
-                style={{ borderRadius: 0 }}
-              >
-                Unavailable
-              </button>
-            ) : inCartQty > 0 ? (
-              <div
-                className="flex items-center justify-between border border-fc-leaf bg-fc-leaf-50 px-2 py-1.5 text-fc-earth"
-                style={{ borderRadius: 0 }}
-              >
-                <button
-                  type="button"
-                  aria-label="Decrease quantity"
-                  onClick={() => setQuantity(product.id, inCartQty - 1)}
-                  className="flex h-6 w-6 items-center justify-center bg-white text-fc-leaf hover:bg-fc-leaf-50 transition-colors"
-                  style={{ borderRadius: 0 }}
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="text-xs font-bold text-fc-earth">{inCartQty} in cart</span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  disabled={inCartQty >= product.stock}
-                  onClick={() => addItem(product, 1)}
-                  className="flex h-6 w-6 items-center justify-center bg-fc-leaf text-white hover:bg-fc-leaf-700 disabled:opacity-50 transition-colors"
-                  style={{ borderRadius: 0 }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
+          {outOfStock ? (
+            <span className="shrink-0 border border-fc-cream-200 px-2.5 py-1.5 text-[10px] font-semibold text-navy-400">
+              Unavailable
+            </span>
+          ) : inCartQty > 0 ? (
+            <div className="flex shrink-0 items-center border border-fc-leaf bg-fc-leaf-50">
               <button
                 type="button"
-                onClick={() => addItem(product)}
-                className="flex w-full items-center justify-center gap-1.5 bg-fc-market px-3 py-2 text-xs font-bold text-white hover:bg-fc-market-600 active:scale-[0.98] transition-colors"
-                style={{ borderRadius: 0 }}
+                aria-label="Decrease quantity"
+                onClick={() => setQuantity(product.id, inCartQty - 1)}
+                className="flex h-8 w-7 items-center justify-center text-fc-leaf transition-colors hover:bg-fc-leaf hover:text-white"
               >
-                <ShoppingBag className="h-3.5 w-3.5" />
-                Add to Cart
+                <Minus className="h-3 w-3" />
               </button>
-            )}
-          </div>
+              <span className="tnum flex h-8 w-6 items-center justify-center text-[11px] font-bold text-fc-leaf-700">
+                {inCartQty}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                disabled={inCartQty >= product.stock}
+                onClick={() => addItem(product, 1)}
+                className="flex h-8 w-7 items-center justify-center text-fc-leaf transition-colors hover:bg-fc-leaf hover:text-white disabled:opacity-40"
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => addItem(product)}
+              className="flex h-8 shrink-0 items-center gap-1 bg-fc-earth px-2.5 text-[10px] font-bold uppercase tracking-[0.06em] text-fc-cream transition-colors hover:bg-fc-market"
+            >
+              <Plus className="h-3 w-3" strokeWidth={2.5} />
+              Add
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -181,10 +150,20 @@ export function ProductCard({ product, className }: { product: Product; classNam
 
 export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-px bg-fc-cream-200 sm:grid-cols-3 sm:gap-px md:grid-cols-4 lg:grid-cols-5", className)}>
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+        className
+      )}
+    >
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} className="bg-white" />
+        <ProductCard key={p.id} product={p} />
       ))}
     </div>
   )
+}
+
+/** Compact checkmark used by confirmation states */
+export function AddedCheck() {
+  return <Check className="h-3.5 w-3.5" />
 }

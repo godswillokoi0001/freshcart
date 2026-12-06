@@ -5,16 +5,41 @@ import { Button } from "@components/ui/Button"
 import { Input } from "@components/ui/Input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Badge } from "@components/ui/Badge"
-import { reviews } from "@data/reviews"
-import { products } from "@data/products"
+import { useApi } from "@services/api"
 import { formatDate } from "@lib/format"
 import { cn } from "@lib/utils"
 
 const ratingFilters = ["all", "5", "4", "3", "2", "1"] as const
 
 export function AdminReviewsPage() {
+  const { api } = useApi()
+  const [reviews, setReviews] = useState<any[]>([])
   const [search, setSearch] = React.useState("")
   const [ratingFilter, setRatingFilter] = React.useState<typeof ratingFilters[number]>("all")
+
+  React.useEffect(() => {
+    const init = async () => {
+      try {
+        const res = await api.reviewApi.list()
+        setReviews(res.reviews || [])
+      } catch (err) {
+        console.warn("Admin reviews fetch failed:", err)
+      }
+    }
+    init()
+  }, [api])
+
+  React.useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const res = await api.reviewApi.list()
+        setReviews(res.reviews || [])
+      } catch (err) {
+        console.warn("Admin reviews re-fetch failed:", err)
+      }
+    }
+    fetchReviews()
+  }, [api])
 
   const filtered = React.useMemo(() => {
     let list = [...reviews]
@@ -32,13 +57,12 @@ export function AdminReviewsPage() {
 
       <div className="space-y-3">
         {filtered.map(r => {
-          const product = products.find(p => p.id === r.productId)
           return (
-            <Link key={r.id} to="#" className="block rounded-lg border border-navy-200 bg-white p-4 hover:border-navy-300">
+            <Link key={r.id} to="#" className="block rounded-[2px] border border-fc-cream-200 bg-white p-4 hover:border-navy-300">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy-50"><Star className="h-5 w-5 text-amber-400" /></div>
-                  <div className="min-w-0"><p className="font-medium text-navy-900 truncate">{product?.name || "Unknown Product"}</p><p className="text-sm text-navy-500">by {r.customerName} · {formatDate(r.date)}</p></div>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] bg-navy-50"><Star className="h-5 w-5 text-amber-400" /></div>
+                  <div className="min-w-0"><p className="font-medium text-navy-900 truncate">{r.title}</p><p className="text-sm text-navy-500">by {r.customerName} · {formatDate(r.date)}</p></div>
                 </div>
                 <div className="flex items-center gap-3"><div className="text-right"><p className="font-semibold text-navy-900">{r.rating} <Star className="inline h-4 w-4 fill-amber-400 text-amber-400" /></p><p className="text-xs text-navy-500">Verified: {r.verifiedPurchase ? "Yes" : "No"}</p></div><ChevronRight className="h-5 w-5 text-navy-300" /></div>
               </div>

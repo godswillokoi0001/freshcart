@@ -21,14 +21,14 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action, secondaryAction, className }: EmptyStateProps) {
   return (
-    <div className={cn("flex flex-col items-center justify-center py-16 text-center", className)}>
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-navy-50">
-        <Icon className="h-8 w-8 text-navy-400" />
+    <div className={cn("flex flex-col items-center justify-center px-4 py-16 text-center", className)}>
+      <div className="flex h-12 w-12 items-center justify-center border border-fc-cream-200 bg-fc-cream/50">
+        <Icon className="h-5 w-5 text-navy-400" strokeWidth={1.5} />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-navy-900">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-navy-500">{description}</p>
+      <h3 className="mt-5 text-[17px] font-bold tracking-tight text-fc-earth">{title}</h3>
+      <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-fc-smoke">{description}</p>
       {(action || secondaryAction) && (
-        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
           {action &&
             (action.href ? (
               <Button asChild>

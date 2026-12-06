@@ -1,6 +1,5 @@
 import * as React from "react"
 import type { Product } from "@app-types/index"
-import { products } from "@data/products"
 import { useToast } from "./ToastContext"
 import { useAuth } from "./AuthContext"
 import { cartApi, couponApi } from "../services/api"
@@ -45,135 +44,179 @@ function loadCart(): CartLine[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
-    const parsed: CartLine[] = JSON.parse(raw)
-    return parsed.map((item) => {
-      if (!item.imageUrl) {
-        const found = products.find((p) => p.id === item.productId)
-        if (found?.imageUrl) {
-          return { ...item, imageUrl: found.imageUrl }
-        }
-      }
-      return item
-    })
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
+}
+
+function mapServerCart(items: any[]): CartLine[] {
+  return items.map((itm) => ({
+    productId: itm.productId,
+    name: itm.name,
+    brand: itm.brand || "",
+    unit: itm.unit || "item",
+    price: Number(itm.price),
+    compareAtPrice: itm.compareAtPrice != null ? Number(itm.compareAtPrice) : undefined,
+    imageUrl: itm.imageUrl,
+    stock: Number(itm.stock) || 0,
+    categoryName: itm.categoryName || "",
+    quantity: Number(itm.quantity),
+  }))
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = React.useState<CartLine[]>(loadCart)
   const [couponCode, setCouponCode] = React.useState<string | null>(null)
   const [serverDiscount, setServerDiscount] = React.useState<number>(0)
-  const { success, error } = useToast()
+  const { success, error: toastError } = useToast()
   const { isSignedIn } = useAuth()
 
-  // Sync to localStorage
+  const linesRef = React.useRef(lines)
   React.useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+    linesRef.current = lines
   }, [lines])
 
-  // Merge or sync with backend cart on sign in
   React.useEffect(() => {
-    if (isSignedIn) {
-      async function syncWithBackend() {
-        try {
-          if (lines.length > 0) {
-            await cartApi.merge(lines.map((l) => ({ productId: l.productId, quantity: l.quantity })))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+    } catch {
+      // ignore storage failures
+    }
+  }, [lines])
+
+  // On sign-in, merge the guest cart into the account and then adopt the
+  // server cart as the single source of truth (including an empty cart).
+  React.useEffect(() => {
+    if (!isSignedIn) return
+    let cancelled = false
+
+    async function syncWithBackend() {
+      try {
+        const guestLines = linesRef.current
+        if (guestLines.length > 0) {
+          const mergeRes = await cartApi.merge(
+            guestLines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
+          )
+          const adjustments = mergeRes.adjustments || []
+          if (adjustments.length > 0) {
+            toastError(
+              "Cart updated",
+              "Some quantities were limited by available stock while merging your guest cart."
+            )
           }
-          const backendCart = await cartApi.get()
-          if (backendCart.items && backendCart.items.length > 0) {
-            const mapped: CartLine[] = backendCart.items.map((itm: any) => ({
-              productId: itm.productId,
-              name: itm.name,
-              brand: itm.brand || "",
-              unit: itm.unit || "item",
-              price: itm.price,
-              compareAtPrice: itm.compareAtPrice,
-              imageUrl: itm.imageUrl,
-              stock: itm.stock,
-              categoryName: itm.categoryName || "",
-              quantity: itm.quantity,
-            }))
-            setLines(mapped)
-          }
-        } catch (e) {
-          console.warn("Cart backend sync:", e)
+        }
+        const backendCart = await cartApi.get()
+        if (!cancelled) {
+          setLines(mapServerCart(backendCart.items || []))
+        }
+      } catch (e: any) {
+        if (!cancelled) {
+          toastError("Cart sync failed", e.message || "Your account cart could not be loaded.")
         }
       }
-      syncWithBackend()
     }
-  }, [isSignedIn])
+
+    syncWithBackend()
+    return () => {
+      cancelled = true
+    }
+  }, [isSignedIn, toastError])
 
   const addItem = React.useCallback(
     (product: Product, quantity = 1) => {
       if (product.stockStatus === "OUT_OF_STOCK" || product.stockStatus === "DISCONTINUED") {
-        error("Out of stock", `${product.name} is currently unavailable.`)
+        toastError("Out of stock", `${product.name} is currently unavailable.`)
         return
       }
 
-      setLines((prev) => {
-        const existing = prev.find((l) => l.productId === product.id)
-        let nextQty = quantity
-        if (existing) {
-          nextQty = Math.min(existing.quantity + quantity, product.stock)
-        } else {
-          nextQty = Math.min(quantity, product.stock)
-        }
+      const prev = linesRef.current
+      const existing = prev.find((l) => l.productId === product.id)
+      const desired = (existing?.quantity || 0) + quantity
+      const nextQty = Math.min(desired, product.stock)
 
-        if (isSignedIn) {
-          cartApi.updateItem(product.id, nextQty).catch((e) => console.warn("Cart update error:", e))
-        }
+      if (nextQty <= 0) {
+        toastError("Out of stock", `${product.name} is currently unavailable.`)
+        return
+      }
+      if (nextQty === existing?.quantity) return
 
-        if (existing) {
-          return prev.map((l) =>
+      const next = existing
+        ? prev.map((l) =>
             l.productId === product.id
-              ? { ...l, price: product.price, compareAtPrice: product.compareAtPrice, quantity: nextQty }
+              ? { ...l, price: product.price, compareAtPrice: product.compareAtPrice, stock: product.stock, quantity: nextQty }
               : l
           )
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            name: product.name,
-            brand: product.brand,
-            unit: product.unit,
-            price: product.price,
-            compareAtPrice: product.compareAtPrice,
-            imageUrl: product.imageUrl,
-            stock: product.stock,
-            categoryName: product.categoryName,
-            quantity: nextQty,
-          },
-        ]
-      })
+        : [
+            ...prev,
+            {
+              productId: product.id,
+              name: product.name,
+              brand: product.brand,
+              unit: product.unit,
+              price: product.price,
+              compareAtPrice: product.compareAtPrice,
+              imageUrl: product.imageUrl,
+              stock: product.stock,
+              categoryName: product.categoryName,
+              quantity: nextQty,
+            },
+          ]
+
+      setLines(next)
       success("Added to cart", `${product.name} (${product.unit})`)
+
+      if (isSignedIn) {
+        cartApi.updateItem(product.id, nextQty).catch((err: any) => {
+          setLines(prev)
+          toastError("Cart not updated", err.message || "Could not save this item to your cart.")
+        })
+      }
     },
-    [success, error, isSignedIn]
+    [success, toastError, isSignedIn]
   )
 
   const removeItem = React.useCallback(
     (productId: string) => {
-      setLines((prev) => prev.filter((l) => l.productId !== productId))
+      const prev = linesRef.current
+      setLines(prev.filter((l) => l.productId !== productId))
       if (isSignedIn) {
-        cartApi.removeItem(productId).catch((e) => console.warn("Cart remove error:", e))
+        cartApi.removeItem(productId).catch((err: any) => {
+          setLines(prev)
+          toastError("Cart not updated", err.message || "Could not remove this item.")
+        })
       }
     },
-    [isSignedIn]
+    [isSignedIn, toastError]
   )
 
   const setQuantity = React.useCallback(
     (productId: string, quantity: number) => {
-      setLines((prev) => {
-        if (quantity <= 0) {
-          if (isSignedIn) cartApi.removeItem(productId).catch((e) => console.warn(e))
-          return prev.filter((l) => l.productId !== productId)
-        }
-        if (isSignedIn) cartApi.updateItem(productId, quantity).catch((e) => console.warn(e))
-        return prev.map((l) => (l.productId === productId ? { ...l, quantity } : l))
-      })
+      const prev = linesRef.current
+      const line = prev.find((l) => l.productId === productId)
+      if (!line) return
+
+      if (quantity <= 0) {
+        removeItem(productId)
+        return
+      }
+
+      const capped = Math.min(quantity, line.stock)
+      if (capped !== quantity) {
+        toastError("Stock limit", `Only ${line.stock} units of ${line.name} are available.`)
+      }
+      if (capped === line.quantity) return
+
+      setLines(prev.map((l) => (l.productId === productId ? { ...l, quantity: capped } : l)))
+      if (isSignedIn) {
+        cartApi.updateItem(productId, capped).catch((err: any) => {
+          setLines(prev)
+          toastError("Cart not updated", err.message || "Could not update this item.")
+        })
+      }
     },
-    [isSignedIn]
+    [isSignedIn, removeItem, toastError]
   )
 
   const clearCart = React.useCallback(() => {
@@ -181,18 +224,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCouponCode(null)
     setServerDiscount(0)
     if (isSignedIn) {
-      cartApi.clear().catch((e) => console.warn(e))
+      cartApi.clear().catch((err: any) => {
+        toastError("Cart not cleared", err.message || "Could not clear the cart on the server.")
+      })
     }
-  }, [isSignedIn])
+  }, [isSignedIn, toastError])
 
-  const subtotal = React.useMemo(
-    () => lines.reduce((s, l) => s + l.price * l.quantity, 0),
-    [lines]
-  )
+  const subtotal = React.useMemo(() => lines.reduce((s, l) => s + l.price * l.quantity, 0), [lines])
 
   const applyCoupon = React.useCallback(
     async (code: string) => {
       const normalized = code.trim().toUpperCase()
+      if (!normalized) {
+        toastError("Coupon required", "Enter a coupon code first.")
+        return false
+      }
       try {
         const res = await couponApi.validate(normalized, subtotal)
         if (res.valid) {
@@ -200,16 +246,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           setServerDiscount(res.discount)
           success("Coupon applied", res.message)
           return true
-        } else {
-          error("Invalid coupon", "Coupon could not be applied.")
-          return false
         }
+        toastError("Invalid coupon", "Coupon could not be applied.")
+        return false
       } catch (err: any) {
-        error("Invalid coupon", err.message || `"${code}" is not valid.`)
+        toastError("Invalid coupon", err.message || `"${code}" is not valid.`)
         return false
       }
     },
-    [subtotal, success, error]
+    [subtotal, success, toastError]
   )
 
   const removeCoupon = React.useCallback(() => {
@@ -220,19 +265,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const itemCount = React.useMemo(() => lines.reduce((s, l) => s + l.quantity, 0), [lines])
   const deliveryFee = subtotal === 0 ? 0 : subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : 1500
 
-  // Recalculate discount if lines change and coupon is applied
   const discount = React.useMemo(() => {
     if (!couponCode) return 0
-    if (serverDiscount > 0) return Math.min(serverDiscount, subtotal)
-    return 0
+    return Math.min(serverDiscount, subtotal)
   }, [couponCode, serverDiscount, subtotal])
 
   const total = Math.max(0, subtotal + deliveryFee - discount)
 
-  const isInCart = React.useCallback(
-    (productId: string) => lines.some((l) => l.productId === productId),
-    [lines]
-  )
+  const isInCart = React.useCallback((productId: string) => lines.some((l) => l.productId === productId), [lines])
   const getQuantity = React.useCallback(
     (productId: string) => lines.find((l) => l.productId === productId)?.quantity ?? 0,
     [lines]

@@ -1,4 +1,4 @@
-import type { Customer, Coupon, Promotion, AuditLog, SecurityEvent, AdminAccount, Order } from "@app-types/index"
+import type { Customer, Coupon, Promotion, AuditLog, SecurityEvent, AdminAccount } from "@app-types/index"
 import { adminOrders } from "./admin-orders"
 
 export const customers: Customer[] = [

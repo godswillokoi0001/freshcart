@@ -27,7 +27,7 @@ export function AdminBrandsPage() {
         <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search brands…" className="h-10 pl-9" /></div><Button onClick={handleCreate}><Plus className="h-4 w-4" /> Add Brand</Button></div>
       </div>
 
-      <div className="rounded-lg border border-navy-200 bg-white overflow-hidden">
+      <div className="rounded-[2px] border border-fc-cream-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[500px]">
             <thead className="bg-navy-50">
