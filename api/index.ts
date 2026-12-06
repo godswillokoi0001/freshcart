@@ -1,4 +1,4 @@
-import { createApp } from "../server"
+import { createApp } from "../dist/server.cjs"
 
 // Cache the Express app across invocations within the same serverless instance
 let cachedApp: any = null
