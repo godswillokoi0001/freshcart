@@ -3,15 +3,9 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "memory": 1024,
-      "maxDuration": 30
+      "includeFiles": "server/migrations/**/*"
     }
   },
-  "includeFiles": [
-    "server/migrations/**/*.sql",
-    "server/migrations/migrate.ts",
-    "server/migrations/seed.ts"
-  ],
   "routes": [
     { "src": "/api/(.*)", "dest": "api/index.ts" },
     { "src": "/(.*)", "dest": "dist/index.html" }
