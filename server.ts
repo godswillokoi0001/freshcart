@@ -31,8 +31,8 @@ export async function createApp() {
 
   // Database initialization is a hard prerequisite. Never report readiness if
   // migrations failed.
-  // Validate DATABASE_URL before attempting migrations.
-  if (!process.env.DATABASE_URL) {
+  // Validate the connection string before attempting migrations.
+  if (!process.env.DATABASE_URL && !process.env.NEON_DATABASE_URL) {
     const err = new Error(
       "DATABASE_URL is not configured. Set the PostgreSQL connection string in the environment."
     )

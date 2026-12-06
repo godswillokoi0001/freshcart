@@ -212,7 +212,7 @@ paymentRouter.get(
   rateLimit({ windowMs: 60 * 1000, max: 20, bucket: "payment-verify" }),
   async (req: Request, res: Response) => {
     try {
-      const { reference } = req.params
+      const reference = String(req.params.reference)
       const user = req.user!
 
       const paymentRes = await query(
