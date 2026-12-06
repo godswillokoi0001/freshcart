@@ -2,36 +2,63 @@ import { Link, useParams } from "react-router-dom"
 import * as React from "react"
 import { PackageSearch } from "lucide-react"
 import { CategoryBanner } from "@components/customer/CategoryCard"
-import { ProductGrid } from "@components/customer/ProductCard"
+import { ProductGrid, ProductGridSkeleton } from "@components/customer/ProductCard"
 import { EmptyState } from "@components/ui/EmptyState"
 import { useApi } from "@services/api"
+import type { Category, Product } from "@app-types/index"
+
 export function CategoryPage() {
-  const { api } = useApi()
+  const { productApi, categoryApi } = useApi()
   const { category } = useParams()
-  const [cat, setCat] = React.useState<any>(null)
-  const [list, setList] = React.useState<any[]>([])
-  const [others, setOthers] = React.useState<any[]>([])
+  const [cat, setCat] = React.useState<Category | null>(null)
+  const [list, setList] = React.useState<Product[]>([])
+  const [others, setOthers] = React.useState<Category[]>([])
+  const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
+      setLoading(true)
+      setCat(null)
       try {
-        // Fetch category by slug from API
-        const catRes = await api.categoryApi.getBySlug(category ?? "")
-        setCat(catRes.category || null)
-
-        // Fetch products for this category
-        const prodRes = await api.productApi.list({ categoryId: catRes.category?.id, limit: 200 })
-        setList(prodRes.products || [])
-
-        // Fetch other categories for the continue shopping sidebar
-        const allCatRes = await api.categoryApi.list()
-        setOthers(allCatRes.categories?.filter((c) => c.id !== catRes.category?.id).slice(0, 6) || [])
+        const allCats = (await categoryApi.list()) as Category[]
+        const categories = Array.isArray(allCats) ? allCats : []
+        const match = categories.find((c) => c.slug === category || c.id === category) ?? null
+        if (cancelled) return
+        setCat(match)
+        setOthers(categories.filter((c) => c.id !== match?.id).slice(0, 6))
+        if (match) {
+          const prodRes = await productApi.list({ category: match.id, limit: 200 })
+          if (!cancelled) setList((prodRes.products || []) as Product[])
+        }
       } catch (err) {
         console.warn("Category page data fetch failed:", err)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
     init()
-  }, [category, api])
+    return () => {
+      cancelled = true
+    }
+  }, [category, productApi, categoryApi])
+
+  if (loading) {
+    return (
+      <div>
+        <div className="border-b border-fc-cream-200 bg-fc-cream">
+          <div className="container py-8 sm:py-10">
+            <div className="h-3 w-40 animate-pulse bg-fc-cream-200" />
+            <div className="mt-5 h-10 w-64 animate-pulse bg-fc-cream-200" />
+            <div className="mt-3 h-3 w-80 animate-pulse bg-fc-cream-200" />
+          </div>
+        </div>
+        <div className="container py-8">
+          <ProductGridSkeleton count={10} />
+        </div>
+      </div>
+    )
+  }
 
   if (!cat) {
     return (
@@ -79,7 +106,7 @@ export function CategoryPage() {
                 to={`/shop?category=${cat.id}`}
                 className="text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth"
               >
-                Filter & sort
+                Filter &amp; sort
               </Link>
             </div>
             <ProductGrid products={list} />

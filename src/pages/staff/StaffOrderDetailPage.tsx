@@ -40,7 +40,7 @@ export function StaffOrderDetailPage() {
       const initialPicked: Record<string, "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED"> = {}
       const initialNotes: Record<string, string> = {}
       order.items.forEach((it) => {
-        if (it.pickedStatus) initialPicked[it.productId] = it.pickedStatus
+        if (it.pickedStatus && it.pickedStatus !== "PENDING") initialPicked[it.productId] = it.pickedStatus
         if (it.substitutionNote) initialNotes[it.productId] = it.substitutionNote
       })
       setPicked(initialPicked)

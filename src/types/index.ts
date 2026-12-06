@@ -93,7 +93,7 @@ export interface OrderItem {
   price: number
   quantity: number
   substitutionNote?: string
-  pickedStatus?: "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED"
+  pickedStatus?: "PENDING" | "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED"
 }
 
 export interface OrderTimelineEvent {

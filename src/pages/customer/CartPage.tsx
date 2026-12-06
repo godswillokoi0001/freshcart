@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ShoppingBag, ArrowRight, Trash2, ShieldCheck } from "lucide-react"
 import { Button } from "@components/ui/Button"
@@ -7,15 +8,42 @@ import { CheckoutSummary } from "@components/customer/CheckoutSummary"
 import { ProductCard } from "@components/customer/ProductCard"
 import { useCart, FREE_DELIVERY_THRESHOLD } from "@context/CartContext"
 import { useApi } from "@services/api"
+import { ProductGridSkeleton } from "@components/customer/ProductCard"
+import { PageHeader } from "@components/shared/PageHeader"
+import type { Product } from "@app-types/index"
 
 export function CartPage() {
   const { lines, subtotal, deliveryFee, discount, total, couponCode, applyCoupon, removeCoupon, clearCart } = useCart()
+  const { productApi } = useApi()
   const navigate = useNavigate()
+  const [popular, setPopular] = React.useState<Product[]>([])
+  const [popularLoading, setPopularLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    let cancelled = false
+    productApi
+      .list({ featured: true, limit: 5 })
+      .then((res) => {
+        if (!cancelled) setPopular((res.products || []) as Product[])
+      })
+      .catch((err) => console.warn("Popular products fetch failed:", err))
+      .finally(() => {
+        if (!cancelled) setPopularLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [productApi])
 
   if (lines.length === 0) {
     return (
-      <div className="container py-10">
-        <h1 className="display text-fc-earth" style={{ fontSize: "clamp(1.9rem, 3.4vw, 2.6rem)" }}>Your cart</h1>
+      <div>
+        <PageHeader
+          title="Your cart"
+          description="Nothing in the basket yet. The aisles are one click away."
+          breadcrumb={[{ label: "Home", to: "/" }, { label: "Cart" }]}
+        />
+        <div className="container py-4">
         <EmptyState
           icon={ShoppingBag}
           title="Your cart is empty."
@@ -23,46 +51,43 @@ export function CartPage() {
           action={{ label: "Start shopping", href: "/shop" }}
           secondaryAction={{ label: "See today's deals", href: "/deals" }}
         />
-        <section className="mt-10 border-t border-fc-cream-200 pt-8">
-          <h2 className="mb-4 text-[13px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Popular this week</h2>
-          <div className="grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
-            {products.filter((p) => p.isFeatured).slice(0, 5).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
+        {popular.length > 0 && (
+          <section className="mt-6 border-t border-fc-cream-200 pt-8">
+            <h2 className="mb-4 text-[13px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Popular this week</h2>
+            {popularLoading ? (
+              <ProductGridSkeleton count={5} className="sm:grid-cols-3 lg:grid-cols-5" />
+            ) : (
+              <div className="grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
+                {popular.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="container py-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-fc-cream-200 pb-5">
-        <div>
-          <nav className="mb-3 flex items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
-            <Link to="/" className="hover:text-fc-earth">Home</Link>
-            <span className="text-navy-300">/</span>
-            <span className="font-semibold text-fc-earth">Cart</span>
-          </nav>
-          <h1 className="display text-fc-earth" style={{ fontSize: "clamp(1.9rem, 3.4vw, 2.6rem)" }}>
-            Your cart
-          </h1>
-          <p className="mt-1.5 text-[13px] text-fc-smoke">
-            {lines.length} item{lines.length !== 1 ? "s" : ""} ·{" "}
-            {lines.reduce((s, l) => s + l.quantity, 0)} unit
-            {lines.reduce((s, l) => s + l.quantity, 0) !== 1 ? "s" : ""}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={clearCart}
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-navy-500 transition-colors hover:text-danger-600"
-        >
-          <Trash2 className="h-3.5 w-3.5" /> Clear cart
-        </button>
-      </div>
+    <div>
+      <PageHeader
+        title="Your cart"
+        description={`${lines.length} item${lines.length !== 1 ? "s" : ""} · ${lines.reduce((s, l) => s + l.quantity, 0)} unit${lines.reduce((s, l) => s + l.quantity, 0) !== 1 ? "s" : ""} · delivery calculated at checkout`}
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "Cart" }]}
+        actions={
+          <button
+            type="button"
+            onClick={clearCart}
+            className="inline-flex items-center gap-1.5 border border-navy-300 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.06em] text-navy-600 transition-colors hover:border-danger-500 hover:text-danger-600"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Empty cart
+          </button>
+        }
+      />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_360px]">
+      <div className="container grid gap-10 py-8 sm:py-10 lg:grid-cols-[1fr_360px]">
         <div>
           <div>
             {lines.map((l) => (

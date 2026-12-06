@@ -8,6 +8,8 @@ import { useAuth } from "@context/AuthContext"
 import { useOrders } from "@context/OrdersContext"
 import { useCart } from "@context/CartContext"
 import { useToast } from "@context/ToastContext"
+import { useApi } from "@services/api"
+import { PageHeader } from "@components/shared/PageHeader"
 import { formatNaira, formatDate } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
 import { cn } from "@lib/utils"
@@ -28,8 +30,10 @@ export function OrdersPage() {
   const { user } = useAuth()
   const { orders } = useOrders()
   const { addItem } = useCart()
-  const { success } = useToast()
+  const { success, error: toastError } = useToast()
+  const { productApi } = useApi()
   const navigate = useNavigate()
+  const [reordering, setReordering] = React.useState<string | null>(null)
   const [filter, setFilter] = React.useState<Filter>("all")
 
   if (!user) {
@@ -58,44 +62,52 @@ export function OrdersPage() {
     return o.status === "CANCELLED"
   })
 
-  const handleReorder = async (e: React.MouseEvent, orderItems: any[]) => {
+  const handleReorder = async (e: React.MouseEvent, orderId: string, orderItems: any[]) => {
     e.preventDefault()
     e.stopPropagation()
+    setReordering(orderId)
     try {
       let count = 0
+      let skipped = 0
       for (const it of orderItems) {
-        const prodRes = await api.productApi.getBySlug(it.productId)
-        const prod = prodRes.product
-        if (prod) { addItem(prod, it.quantity); count++ }
+        try {
+          const prod = await productApi.get(it.productId)
+          if (prod) {
+            addItem(prod, it.quantity)
+            count++
+          }
+        } catch {
+          skipped++
+        }
       }
-      success("Added to cart", `${count} items from this order are in your basket.`)
-    } catch (err) {
-      console.warn("Reorder product lookup failed:", err)
-      success("Added to cart", "Items loaded from cart.")
+      if (count === 0) {
+        toastError("Nothing to reorder", "None of these products are available in the catalogue any more.")
+        return
+      }
+      success(
+        "Added to cart",
+        skipped
+          ? `${count} item${count === 1 ? "" : "s"} added. ${skipped} no longer available.`
+          : `${count} item${count === 1 ? "" : "s"} from this order are in your basket.`
+      )
+      navigate("/cart")
+    } finally {
+      setReordering(null)
     }
-    navigate("/cart")
   }
 
   return (
     <div>
-      <header className="border-b border-fc-cream-200 bg-fc-cream">
-        <div className="container py-8 sm:py-10">
-          <nav className="mb-4 flex items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
-            <Link to="/" className="hover:text-fc-earth">Home</Link>
-            <span className="text-navy-300">/</span>
-            <span className="font-semibold text-fc-earth">Orders</span>
-          </nav>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="display text-fc-earth" style={{ fontSize: "clamp(1.9rem, 3.4vw, 2.6rem)" }}>Your orders</h1>
-              <p className="mt-1.5 text-[13px] text-fc-smoke">Track live dispatches and revisit past receipts.</p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link to="/shop"><ShoppingBag className="h-4 w-4" /> Continue shopping</Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title="Your orders"
+        description="Track live dispatches and revisit past receipts."
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "Orders" }]}
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/shop"><ShoppingBag className="h-4 w-4" /> Continue shopping</Link>
+          </Button>
+        }
+      />
 
       <div className="container py-7">
         <div className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-fc-cream-200 pb-0">
@@ -170,8 +182,13 @@ export function OrdersPage() {
                       <p className="tnum text-[16px] font-bold text-fc-earth">{formatNaira(order.total)}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button size="sm" variant="outline" onClick={(e) => handleReorder(e, order.items)}>
-                        Reorder
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={reordering === order.id}
+                        onClick={(e) => handleReorder(e, order.id, order.items)}
+                      >
+                        {reordering === order.id ? "Adding…" : "Reorder"}
                       </Button>
                       <Button size="sm" asChild>
                         <Link to={`/orders/${order.orderNumber}`}>

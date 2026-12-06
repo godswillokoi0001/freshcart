@@ -11,43 +11,87 @@ import { ProductCard } from "@components/customer/ProductCard"
 import { formatNaira, discountPercent } from "@lib/format"
 import { useCart } from "@context/CartContext"
 import { useWishlist } from "@context/WishlistContext"
+import { useAuth } from "@context/AuthContext"
+import { useToast } from "@context/ToastContext"
+import { useApi, reviewApi } from "@services/api"
 import type { Review } from "@app-types/index"
 import { cn } from "@lib/utils"
 
+const inputClass =
+  "mt-1.5 h-10 w-full border border-navy-300 bg-white px-3 text-[13px] text-fc-earth outline-none transition-colors placeholder:text-navy-400 hover:border-navy-400 focus:border-fc-earth"
+
 export function ProductPage() {
   const { product } = useParams()
-  const { api } = useApi()
-  const [productData, setProductData] = useState<any>(null)
-  const [reviewsList, setReviewsList] = useState<Review[]>([])
-  const [related, setRelated] = useState<any[]>([])
+  const { productApi } = useApi()
+  const [productData, setProductData] = React.useState<any>(null)
+  const [reviewsList, setReviewsList] = React.useState<Review[]>([])
+  const [related, setRelated] = React.useState<any[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [selectedImage, setSelectedImage] = React.useState<string | undefined>(undefined)
+  const [showReviewForm, setShowReviewForm] = React.useState(false)
+  const [newReviewName, setNewReviewName] = React.useState("")
+  const [newReviewRating, setNewReviewRating] = React.useState(5)
+  const [newReviewTitle, setNewReviewTitle] = React.useState("")
+  const [newReviewComment, setNewReviewComment] = React.useState("")
+  const [submittingReview, setSubmittingReview] = React.useState(false)
   const [qty, setQty] = React.useState(1)
   const { addItem, setQuantity, getQuantity } = useCart()
   const { has, toggle } = useWishlist()
+  const { user } = useAuth()
+  const { success, error: toastError } = useToast()
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
+      setLoading(true)
+      setProductData(null)
       try {
-        // Fetch product by slug from API
-        const prodRes = await api.productApi.getBySlug(product ?? "")
-        setProductData(prodRes.product || null)
-
-        // Fetch reviews for this product
-        const revRes = await api.reviewApi.listByProduct(prodRes.product?.id || "")
-        setReviewsList(revRes.reviews || [])
-
-        // Fetch related products from same category
-        if (prodRes.product?.categoryId) {
-          const relRes = await api.productApi.list({ categoryId: prodRes.product.categoryId, limit: 5 })
-          setRelated(relRes.products || [])
+        const data = await productApi.get(product ?? "")
+        if (cancelled) return
+        setProductData(data)
+        setReviewsList((data.reviews || []) as Review[])
+        setSelectedImage(data.imageUrl)
+        if (data.categoryId) {
+          const relRes = await productApi.list({ category: data.categoryId, limit: 6 })
+          if (!cancelled) {
+            setRelated(((relRes.products || []) as any[]).filter((p) => p.id !== data.id).slice(0, 5))
+          }
         }
       } catch (err) {
         console.warn("Product page data fetch failed:", err)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
     init()
-  }, [product, api])
+    return () => {
+      cancelled = true
+    }
+  }, [product, productApi])
+
+  React.useEffect(() => {
+    setQty(1)
+    setShowReviewForm(false)
+  }, [product])
 
   const data = productData
+
+  if (loading) {
+    return (
+      <div className="container py-8">
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+          <div className="aspect-square w-full animate-pulse bg-navy-100" />
+          <div className="space-y-4">
+            <div className="h-3 w-24 animate-pulse bg-navy-100" />
+            <div className="h-8 w-3/4 animate-pulse bg-navy-100" />
+            <div className="h-3 w-40 animate-pulse bg-navy-100" />
+            <div className="h-16 w-full animate-pulse bg-navy-100" />
+            <div className="h-24 w-full animate-pulse bg-navy-100" />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!data) {
     return (
@@ -66,29 +110,39 @@ export function ProductPage() {
   const outOfStock = data.stockStatus === "OUT_OF_STOCK"
   const inCartQty = getQuantity(data.id)
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newReviewTitle.trim() || !newReviewComment.trim()) return
 
-    const newRev: Review = {
-      id: `rev-${Date.now()}`,
-      productId: data.id,
-      customerName: newReviewName.trim() || "Verified FreshCart Shopper",
-      rating: newReviewRating,
-      title: newReviewTitle.trim(),
-      comment: newReviewComment.trim(),
-      date: new Date().toISOString().split("T")[0],
-      verifiedPurchase: true,
-      helpfulCount: 0,
+    if (!user) {
+      toastError("Sign in to review", "Only customers who have received this product can review it.")
+      return
     }
 
-    setReviewsList([newRev, ...reviewsList])
-    setNewReviewTitle("")
-    setNewReviewComment("")
-    setShowReviewForm(false)
+    setSubmittingReview(true)
+    try {
+      // Reviews are written server-side; the API verifies a delivered purchase.
+      const created = await reviewApi.submit({
+        productId: data.id,
+        rating: newReviewRating,
+        title: newReviewTitle.trim(),
+        comment: newReviewComment.trim(),
+      })
+      const newRev = (created?.review ?? created) as Review
+      if (newRev?.id) setReviewsList([newRev, ...reviewsList])
+      setNewReviewTitle("")
+      setNewReviewComment("")
+      setShowReviewForm(false)
+      success("Review submitted", "Thank you — your review is live on this product.")
+    } catch (err: any) {
+      toastError("Review not saved", err.message || "We couldn't submit your review. Please try again.")
+    } finally {
+      setSubmittingReview(false)
+    }
   }
 
-  const galleryImages = data.images && data.images.length > 0 ? data.images : [data.imageUrl]
+  const galleryImages =
+    Array.isArray(data.images) && data.images.length > 0 ? data.images.filter(Boolean) : [data.imageUrl]
 
   return (
     <div className="container py-6 sm:py-8">
@@ -271,7 +325,7 @@ export function ProductPage() {
 
         <TabsContent value="information">
           <dl className="grid max-w-3xl gap-x-12 sm:grid-cols-2">
-            {data.details.map((d) => (
+            {(Array.isArray(data.details) ? data.details : []).map((d: { label: string; value: string }) => (
               <div key={d.label} className="flex justify-between gap-4 border-b border-fc-cream-200 py-3">
                 <dt className="text-[12px] text-fc-smoke">{d.label}</dt>
                 <dd className="text-right text-[12px] font-semibold text-fc-earth">{d.value}</dd>
@@ -329,10 +383,11 @@ export function ProductPage() {
                       <input
                         id="rv-name"
                         type="text"
-                        placeholder="e.g. Chioma A."
-                        value={newReviewName}
+                        placeholder={user?.name ?? "Signed-in customer"}
+                        value={user ? newReviewName || user.name : newReviewName}
                         onChange={(e) => setNewReviewName(e.target.value)}
                         className={inputClass}
+                        disabled={!user}
                       />
                     </div>
                     <div>
@@ -378,9 +433,10 @@ export function ProductPage() {
                   <div className="mt-4 flex justify-end">
                     <button
                       type="submit"
-                      className="bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800"
+                      disabled={submittingReview}
+                      className="bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800 disabled:opacity-50"
                     >
-                      Submit review
+                      {submittingReview ? "Submitting…" : "Submit review"}
                     </button>
                   </div>
                 </form>

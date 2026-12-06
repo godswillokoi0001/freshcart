@@ -1,23 +1,41 @@
 import * as React from "react"
-import { Download } from "lucide-react"
+import { Download, DollarSign, ShoppingBag, Users, Package, TrendingUp, RefreshCw } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { LineChart, BarChart, DonutChart } from "@components/shared/Charts"
 import { StatCard } from "@components/shared/StatCard"
-import { formatNaira } from "@lib/format"
-import { DollarSign, ShoppingBag, Users, Package, TrendingUp } from "lucide-react"
-import { useApi } from "@services/api"
+import { Panel } from "@components/shared/Panel"
+import { formatNaira, formatDate } from "@lib/format"
+import { adminApi, orderApi, productApi } from "@services/api"
+import type { Order, Product } from "@app-types/index"
 
-const periods = ["7d", "30d", "90d", "1y"] as const
+const periods = ["7d", "30d", "90d"] as const
+type Period = (typeof periods)[number]
 const reportTypes = ["revenue", "orders", "products", "customers", "inventory", "deliveries"] as const
+type ReportType = (typeof reportTypes)[number]
 
+const periodDays: Record<Period, number> = { "7d": 7, "30d": 30, "90d": 90 }
 const palette = ["#2C5A3A", "#B23A14", "#D9A648", "#3A6670", "#8A7B66", "#204328"]
-const periodDays: Record<typeof periods[number], number> = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }
 
-function sliceSeries<T>(data: T[], period: typeof periods[number]) {
-  const days = periodDays[period]
-  if (days >= data.length) return data
-  return data.slice(-days)
+function dayKey(d: string | Date) {
+  return new Date(d).toISOString().slice(0, 10)
+}
+
+function bucketOrders(orders: Order[], days: number, metric: "revenue" | "orders") {
+  const buckets = new Map<string, { label: string; value: number }>()
+  const now = new Date()
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now)
+    d.setDate(d.getDate() - i)
+    buckets.set(dayKey(d), { label: d.toLocaleDateString("en-NG", { day: "numeric", month: "short" }), value: 0 })
+  }
+  orders.forEach((o) => {
+    if (o.status === "CANCELLED") return
+    const bucket = buckets.get(dayKey(o.createdAt))
+    if (!bucket) return
+    bucket.value += metric === "revenue" ? Number(o.total || 0) : 1
+  })
+  return Array.from(buckets.values())
 }
 
 function downloadCsv(name: string, rows: (string | number)[][]) {
@@ -31,81 +49,109 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
 }
 
 export function AdminReportsPage() {
-  const [revenueData, setRevenueData] = useState<any[]>([])
-  const [ordersData, setOrdersData] = useState<any[]>([])
-  const [topProductsData, setTopProductsData] = useState<any[]>([])
-  const [statusDistributionData, setStatusDistributionData] = useState<any[]>([])
-  const [categoryRevenueData, setCategoryRevenueData] = useState<any[]>([])
-  const [customerGrowthData, setCustomerGrowthData] = useState<any[]>([])
-  const [lowStock, setLowStock] = useState<any[]>([])
+  const [orders, setOrders] = React.useState<Order[]>([])
+  const [products, setProducts] = React.useState<Product[]>([])
+  const [customers, setCustomers] = React.useState<any[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [period, setPeriod] = React.useState<Period>("30d")
+  const [type, setType] = React.useState<ReportType>("revenue")
 
   React.useEffect(() => {
-    const init = async () => {
+    let cancelled = false
+    const load = async () => {
+      setLoading(true)
+      setError(null)
       try {
-        const [revRes, ordRes, prodRes, statRes, catRes, custRes] = await Promise.all([
-          api.analyticsApi.getRevenue(),
-          api.analyticsApi.getOrders(),
-          api.productApi.list({ limit: 200 }),
-          api.analyticsApi.getStatusDistribution(),
-          api.analyticsApi.getCategoryRevenue(),
-          api.analyticsApi.getCustomerGrowth()
+        const [orderList, productList, customerList] = await Promise.all([
+          orderApi.list({ limit: 100 }),
+          productApi.list({ status: "ALL", limit: 200 }),
+          adminApi.getCustomers(),
         ])
-        setRevenueData(revRes.data || [])
-        setOrdersData(ordRes.data || [])
-        setTopProductsData(prodRes.products || [])
-        setStatusDistributionData(statRes.data || [])
-        setCategoryRevenueData(catRes.data || [])
-        setCustomerGrowthData(custRes.data || [])
-        const low = (prodRes.products || []).filter(
-          (p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK"
-        )
-        setLowStock(low)
-      } catch (err) {
-        console.warn("Admin reports init failed:", err)
+        if (cancelled) return
+        setOrders(Array.isArray(orderList) ? (orderList as Order[]) : [])
+        setProducts((productList.products || []) as Product[])
+        setCustomers(Array.isArray(customerList) ? customerList : [])
+      } catch (err: any) {
+        if (!cancelled) setError(err?.message || "Could not load report data.")
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
-    init()
-  }, [api])
-
-  React.useEffect(() => {
-    const refetch = async () => {
-      try {
-        const [revRes, ordRes] = await Promise.all([
-          api.analyticsApi.getRevenue(),
-          api.analyticsApi.getOrders()
-        ])
-        setRevenueData(revRes.data || [])
-        setOrdersData(ordRes.data || [])
-      } catch (err) {
-        console.warn("Admin reports re-fetch failed:", err)
-      }
+    load()
+    return () => {
+      cancelled = true
     }
-    refetch()
-  }, [api])
+  }, [reloadKey])
 
-  const [period, setPeriod] = React.useState<typeof periods[number]>("30d")
-  const [type, setType] = React.useState<typeof reportTypes[number]>("revenue")
+  const days = periodDays[period]
+  const scopedOrders = React.useMemo(() => {
+    const cutoff = Date.now() - days * 86400000
+    return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoff)
+  }, [orders, days])
 
-  const revenue = revenueData
-  const orders = ordersData
-  const totalRevenue = revenue.reduce((s, d) => s + (d.value || d.revenue || 0), 0)
-  const totalOrders = orders.reduce((s, d) => s + (d.value || 0), 0)
-  const averageOrder = totalOrders ? totalRevenue / totalOrders : 0
-  const newCustomers = customerGrowthData.reduce((s, d) => s + (d.value || 0), 0)
-  const lowStockProducts = lowStock
+  const revenueSeries = React.useMemo(() => bucketOrders(scopedOrders, days, "revenue"), [scopedOrders, days])
+  const ordersSeries = React.useMemo(() => bucketOrders(scopedOrders, days, "orders"), [scopedOrders, days])
+
+  const paid = scopedOrders.filter((o) => o.paymentStatus === "PAID" && o.status !== "CANCELLED")
+  const totalRevenue = paid.reduce((s, o) => s + Number(o.total || 0), 0)
+  const averageOrder = paid.length ? totalRevenue / paid.length : 0
+
+  const statusDistribution = React.useMemo(() => {
+    const counts = new Map<string, number>()
+    scopedOrders.forEach((o) => counts.set(o.status, (counts.get(o.status) ?? 0) + 1))
+    return Array.from(counts.entries()).map(([label, value], i) => ({
+      label: label.replace(/_/g, " ").toLowerCase(),
+      value,
+      color: palette[i % palette.length],
+    }))
+  }, [scopedOrders])
+
+  const topProducts = React.useMemo(() => {
+    const map = new Map<string, { name: string; category: string; units: number; revenue: number }>()
+    scopedOrders.forEach((o) => {
+      if (o.status === "CANCELLED") return
+      ;(o.items || []).forEach((it) => {
+        const current = map.get(it.productId) ?? { name: it.name, category: it.brand, units: 0, revenue: 0 }
+        current.units += it.quantity
+        current.revenue += it.price * it.quantity
+        map.set(it.productId, current)
+      })
+    })
+    return Array.from(map.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 10)
+  }, [scopedOrders])
+
+  const lowStock = products.filter((p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK")
 
   const exportCurrent = () => {
     if (type === "products") {
-      downloadCsv("top-products", [["Product", "Category", "Units", "Revenue"], ...topProductsData.map((p) => [p.name, p.category || p.categoryName, p.unitsSold || 0, p.revenue || 0])])
+      downloadCsv("top-products", [["Product", "Brand", "Units", "Revenue"], ...topProducts.map((p) => [p.name, p.category, p.units, p.revenue])])
     } else if (type === "customers") {
-      downloadCsv("customer-growth", [["Month", "New customers"], ...customerGrowthData.map((d) => [d.label, d.value])])
+      downloadCsv("customers", [["Name", "Email", "Orders", "Spent", "Joined"], ...customers.map((c) => [c.name, c.email, c.ordersCount ?? 0, c.totalSpent ?? 0, c.joinedAt ?? ""])])
     } else if (type === "inventory") {
-      downloadCsv("inventory-alerts", [["Product", "SKU", "Stock", "Status"], ...lowStockProducts.map((p) => [p.name, p.sku, p.stock, p.stockStatus])])
+      downloadCsv("inventory-alerts", [["Product", "SKU", "Stock", "Status"], ...lowStock.map((p) => [p.name, p.sku, p.stock, p.stockStatus])])
     } else if (type === "orders" || type === "deliveries") {
-      downloadCsv("orders-trend", [["Period", "Orders"], ...orders.map((d) => [d.label, d.value])])
+      downloadCsv("orders-trend", [["Period", "Orders"], ...ordersSeries.map((d) => [d.label, d.value])])
     } else {
-      downloadCsv("revenue-trend", [["Period", "Revenue"], ...revenue.map((d) => [d.label, d.value])])
+      downloadCsv("revenue-trend", [["Period", "Revenue"], ...revenueSeries.map((d) => [d.label, d.value])])
     }
+  }
+
+  if (error) {
+    return (
+      <div className="border border-danger-200 bg-danger-50/40 px-6 py-14 text-center">
+        <p className="text-[14px] font-bold text-fc-earth">Reports unavailable</p>
+        <p className="mx-auto mt-1.5 max-w-md text-[12px] leading-relaxed text-navy-600">{error}</p>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="mt-5 inline-flex items-center gap-2 bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream hover:bg-fc-earth-800"
+        >
+          <RefreshCw className="h-3.5 w-3.5" /> Try again
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -113,21 +159,19 @@ export function AdminReportsPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-4">
           <p className="text-[13px] font-semibold text-fc-earth">Business analytics</p>
-          <p className="text-[11px] text-fc-smoke">Figures from recorded trading data</p>
+          <p className="text-[11px] text-fc-smoke">Computed from recorded orders and catalogue data</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
-            <SelectTrigger className="w-[140px]"><SelectValue placeholder="Period" /></SelectTrigger>
+          <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+            <SelectTrigger className="w-[140px]" aria-label="Report period"><SelectValue placeholder="Period" /></SelectTrigger>
             <SelectContent>
-              {periods.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p === "7d" ? "Last 7 days" : p === "30d" ? "Last 30 days" : p === "90d" ? "Last 90 days" : "Last year"}
-                </SelectItem>
-              ))}
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="90d">Last 90 days</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="Report" /></SelectTrigger>
+          <Select value={type} onValueChange={(v) => setType(v as ReportType)}>
+            <SelectTrigger className="w-[150px]" aria-label="Report type"><SelectValue placeholder="Report" /></SelectTrigger>
             <SelectContent>
               {reportTypes.map((t) => (
                 <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
@@ -141,88 +185,106 @@ export function AdminReportsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Revenue" value={formatNaira(totalRevenue)} icon={DollarSign} accent="fresh" hint={`${period} window`} />
-        <StatCard label="Orders" value={totalOrders.toLocaleString()} icon={ShoppingBag} accent="navy" hint={`${period} window`} />
-        <StatCard label="Average order" value={formatNaira(averageOrder)} icon={TrendingUp} accent="info" hint="revenue ÷ orders" />
-        <StatCard label="New customers" value={newCustomers.toLocaleString()} icon={Users} accent="warning" hint="six-month total" />
+        <StatCard label="Revenue" value={loading ? "—" : formatNaira(totalRevenue)} icon={DollarSign} accent="fresh" hint={`${period} window · paid`} />
+        <StatCard label="Orders" value={loading ? "—" : scopedOrders.length.toLocaleString()} icon={ShoppingBag} accent="navy" hint={`${period} window`} />
+        <StatCard label="Average order" value={loading ? "—" : formatNaira(averageOrder)} icon={TrendingUp} accent="info" hint="revenue ÷ paid orders" />
+        <StatCard label="Customers" value={loading ? "—" : customers.length.toLocaleString()} icon={Users} accent="warning" hint="registered accounts" />
       </div>
 
       {type === "revenue" && (
         <>
-          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Revenue trend</h2>
-            <LineChart data={revenue} height={300} className="mt-4" stroke="#2C5A3A" />
-          </section>
+          <Panel title="Revenue trend" hint={`Daily collected revenue · last ${period}`}>
+            {loading ? <div className="h-[300px] animate-pulse bg-navy-50" /> : <LineChart data={revenueSeries} height={300} stroke="#2C5A3A" />}
+          </Panel>
           <div className="grid gap-5 lg:grid-cols-2">
-            <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-              <h2 className="text-[13px] font-bold text-fc-earth">Revenue by category</h2>
+            <Panel title="Top products by revenue" hint="From order lines in this window">
+              <BarChart data={topProducts.slice(0, 6).map((p) => ({ label: p.name, value: p.revenue }))} horizontal color="#2C5A3A" />
+            </Panel>
+            <Panel title="Payment mix" hint="Collected vs outstanding">
               <DonutChart
-                data={categoryRevenueData.map((c, i) => ({ ...c, color: palette[i % palette.length] }))}
-                size={220}
-                className="mt-4"
+                data={[
+                  { label: "paid", value: scopedOrders.filter((o) => o.paymentStatus === "PAID").length, color: palette[0] },
+                  { label: "pending", value: scopedOrders.filter((o) => o.paymentStatus === "PENDING").length, color: palette[2] },
+                  { label: "unpaid", value: scopedOrders.filter((o) => o.paymentStatus === "UNPAID").length, color: palette[1] },
+                  { label: "refunded", value: scopedOrders.filter((o) => o.paymentStatus === "REFUNDED").length, color: palette[4] },
+                ].filter((d) => d.value > 0)}
+                size={200}
               />
-            </section>
-            <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-              <h2 className="text-[13px] font-bold text-fc-earth">Revenue by area</h2>
-              <BarChart data={areasForAnalytics.map((a) => ({ label: a.area, value: a.revenue }))} horizontal color="#2C5A3A" className="mt-4" />
-            </section>
+            </Panel>
           </div>
         </>
       )}
 
       {type === "orders" && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Order volume</h2>
-            <LineChart data={orders} height={300} className="mt-4" stroke="#B23A14" />
-          </section>
-          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Status distribution</h2>
-            <DonutChart data={statusDistributionData} size={220} className="mt-4" />
-          </section>
+          <Panel title="Order volume" hint={`Orders placed · last ${period}`}>
+            {loading ? <div className="h-[300px] animate-pulse bg-navy-50" /> : <LineChart data={ordersSeries} height={300} stroke="#B23A14" />}
+          </Panel>
+          <Panel title="Status distribution" hint="Where orders currently sit">
+            {statusDistribution.length === 0 ? (
+              <p className="py-16 text-center text-[12px] text-fc-smoke">No orders in this window.</p>
+            ) : (
+              <DonutChart data={statusDistribution} size={220} className="mt-2" />
+            )}
+          </Panel>
         </div>
       )}
 
       {type === "products" && (
-        <section className="border border-fc-cream-200 bg-white">
-          <div className="border-b border-fc-cream-200 px-4 py-3.5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Top products by revenue</h2>
-          </div>
+        <Panel title="Top products by revenue" hint="Ranked from order lines in this window" flush>
           <ul className="divide-y divide-navy-100">
-            {topProductsData.map((p, i) => (
+            {topProducts.map((p, i) => (
               <li key={p.name} className="flex items-center gap-4 px-4 py-3.5">
                 <span className="tnum w-5 shrink-0 text-[11px] font-semibold text-navy-300">{String(i + 1).padStart(2, "0")}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-fc-earth">{p.name}</p>
-                  <p className="text-[11px] text-fc-smoke">{p.category} · {p.unitsSold.toLocaleString()} units</p>
+                  <p className="text-[11px] text-fc-smoke">{p.category} · {p.units.toLocaleString()} units</p>
                 </div>
                 <span className="tnum shrink-0 text-[13px] font-bold text-fc-earth">{formatNaira(p.revenue)}</span>
               </li>
             ))}
+            {!loading && topProducts.length === 0 && (
+              <li className="px-4 py-12 text-center text-[12px] text-fc-smoke">No product sales in this window.</li>
+            )}
           </ul>
-        </section>
+        </Panel>
       )}
 
       {type === "customers" && (
-        <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-          <h2 className="text-[13px] font-bold text-fc-earth">Customer growth</h2>
-          <BarChart data={customerGrowthData} horizontal color="#2C5A3A" className="mt-4" />
-        </section>
+        <Panel title="Customer directory" hint={`${customers.length} registered accounts`} flush>
+          <div className="overflow-x-auto">
+            <table className="data-table min-w-[600px]">
+              <thead>
+                <tr><th className="pl-4">Customer</th><th>Joined</th><th className="text-right">Orders</th><th className="pr-4 text-right">Lifetime spend</th></tr>
+              </thead>
+              <tbody>
+                {customers.map((c) => (
+                  <tr key={c.id}>
+                    <td className="pl-4">
+                      <p className="font-semibold text-fc-earth">{c.name}</p>
+                      <p className="text-[11px] text-navy-400">{c.email}</p>
+                    </td>
+                    <td className="text-[12px] text-navy-500">{c.joinedAt ? formatDate(c.joinedAt) : "—"}</td>
+                    <td className="tnum text-right">{c.ordersCount ?? 0}</td>
+                    <td className="tnum pr-4 text-right font-semibold text-fc-earth">{formatNaira(Number(c.totalSpent ?? 0))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!loading && customers.length === 0 && <p className="py-10 text-center text-[12px] text-fc-smoke">No customer accounts yet.</p>}
+          </div>
+        </Panel>
       )}
 
       {type === "inventory" && (
-        <section className="border border-fc-cream-200 bg-white">
-          <div className="flex items-center justify-between border-b border-fc-cream-200 px-4 py-3.5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Stock requiring attention</h2>
-            <span className="tnum text-[11px] text-navy-400">{lowStock.length} items</span>
-          </div>
+        <Panel title="Stock requiring attention" hint={`${lowStock.length} items at or below threshold`} flush>
           <div className="overflow-x-auto">
             <table className="data-table min-w-[520px]">
               <thead>
                 <tr><th className="pl-4">Product</th><th>SKU</th><th className="text-center">Stock</th><th className="pr-4 text-right">Status</th></tr>
               </thead>
               <tbody>
-                {lowStockProducts.map((p) => (
+                {lowStock.map((p) => (
                   <tr key={p.id}>
                     <td className="pl-4 font-semibold text-fc-earth">{p.name}</td>
                     <td className="font-mono text-[11px] text-navy-400">{p.sku}</td>
@@ -234,26 +296,33 @@ export function AdminReportsPage() {
                 ))}
               </tbody>
             </table>
-            {lowStock.length === 0 && <p className="py-8 text-center text-[12px] text-fc-smoke">All stock levels healthy.</p>}
+            {!loading && lowStock.length === 0 && <p className="py-8 text-center text-[12px] text-fc-smoke">All stock levels healthy.</p>}
           </div>
-        </section>
+        </Panel>
       )}
 
       {type === "deliveries" && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Delivery pipeline</h2>
-            <DonutChart data={statusDistributionData} size={220} className="mt-4" />
-          </section>
-          <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Demand by area</h2>
+          <Panel title="Delivery pipeline" hint="Orders out for delivery or delivered">
+            {statusDistribution.length === 0 ? (
+              <p className="py-16 text-center text-[12px] text-fc-smoke">No deliveries in this window.</p>
+            ) : (
+              <DonutChart data={statusDistribution} size={220} className="mt-2" />
+            )}
+          </Panel>
+          <Panel title="Delivery load by rider" hint="Assigned orders in this window">
             <BarChart
-              data={areasForAnalytics.map((a) => ({ label: a.area, value: a.orders }))}
+              data={Object.entries(
+                scopedOrders.reduce<Record<string, number>>((acc, o) => {
+                  const key = o.riderName || "Unassigned"
+                  acc[key] = (acc[key] ?? 0) + 1
+                  return acc
+                }, {})
+              ).map(([label, value]) => ({ label, value }))}
               horizontal
               color="#3A6670"
-              className="mt-4"
             />
-          </section>
+          </Panel>
         </div>
       )}
 

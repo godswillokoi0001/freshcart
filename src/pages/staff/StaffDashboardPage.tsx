@@ -1,10 +1,13 @@
+import * as React from "react"
 import { Link } from "react-router-dom"
 import { Package, Truck, Clock, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react"
 import { StatCard } from "@components/shared/StatCard"
 import { useOrders } from "@context/OrdersContext"
 import { useAuth } from "@context/AuthContext"
 import { OrderStatusBadge } from "@components/shared/StatusBadges"
-import type { Order } from "@app-types/index"
+import { productApi } from "@services/api"
+import { formatNaira } from "@lib/format"
+import type { Order, Product } from "@app-types/index"
 
 function Queue({ title, hint, orders, empty }: { title: string; hint: string; orders: Order[]; empty: string }) {
   return (
@@ -45,6 +48,20 @@ function Queue({ title, hint, orders, empty }: { title: string; hint: string; or
 export function StaffDashboardPage() {
   const { user } = useAuth()
   const { orders } = useOrders()
+  const [products, setProducts] = React.useState<Product[]>([])
+
+  React.useEffect(() => {
+    let cancelled = false
+    productApi
+      .list({ status: "ALL", limit: 200 })
+      .then((res) => {
+        if (!cancelled) setProducts((res.products || []) as Product[])
+      })
+      .catch((err) => console.warn("Staff stock fetch failed:", err))
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const newOrders = orders.filter((o) => o.status === "PENDING" || o.status === "CONFIRMED")
   const processing = orders.filter((o) => o.status === "PREPARING")

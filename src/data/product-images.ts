@@ -19,7 +19,7 @@ export const categoryDefaultImages: Record<string, string[]> = {
     "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=800&q=80",
   ],
   Pasta: [
-    "https://images.unsplash.com/photo-1621996346565-e3d5d6281084?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1551892374-ecf8754cf8b0?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=800&q=80",
   ],
   Noodles: [
@@ -49,7 +49,7 @@ export const categoryDefaultImages: Record<string, string[]> = {
   ],
   Chicken: [
     "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1527477321055-43616b65173b?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
   ],
   Fish: [
     "https://images.unsplash.com/photo-1534948216015-843149f72be3?auto=format&fit=crop&w=800&q=80",
@@ -80,7 +80,7 @@ export const categoryDefaultImages: Record<string, string[]> = {
   ],
   Cleaning: [
     "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1585670270608-b42421884488?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
   ],
   "Personal Care": [
     "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
@@ -144,7 +144,7 @@ export const productSpecificImages: Record<string, string[]> = {
   ],
   // Pasta & Noodles
   "Golden Penny Spaghetti": [
-    "https://images.unsplash.com/photo-1621996346565-e3d5d6281084?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1551892374-ecf8754cf8b0?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=800&q=80",
   ],
   "Golden Penny Macaroni": [
@@ -214,13 +214,13 @@ export const productSpecificImages: Record<string, string[]> = {
   ],
   "Whole Chicken (Frozen)": [
     "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1527477321055-43616b65173b?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
   ],
   "Chicken Thigh": [
-    "https://images.unsplash.com/photo-1527477321055-43616b65173b?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
   ],
   "Chicken Wings": [
-    "https://images.unsplash.com/photo-1527477321055-43616b65173b?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80",
   ],
   // Fish
   "Mackerel (Titus)": [
@@ -251,7 +251,7 @@ export const productSpecificImages: Record<string, string[]> = {
     "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80",
   ],
   Carrots: [
-    "https://images.unsplash.com/photo-1598170845058-32b9d6a5c317?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1447175008436-054170c2e979?auto=format&fit=crop&w=800&q=80",
   ],
   // Fruits
   Bananas: [
@@ -313,13 +313,13 @@ export const productSpecificImages: Record<string, string[]> = {
     "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
   ],
   "Harpic Toilet Cleaner": [
-    "https://images.unsplash.com/photo-1585670270608-b42421884488?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
   ],
   "Ariel Detergent": [
-    "https://images.unsplash.com/photo-1585670270608-b42421884488?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
   ],
   "Mama Lemon Dishwashing Liquid": [
-    "https://images.unsplash.com/photo-1585670270608-b42421884488?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
   ],
   "Closeup Toothpaste": [
     "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",

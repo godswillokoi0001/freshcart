@@ -1,12 +1,12 @@
 import * as React from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Search, SlidersHorizontal, X, PackageSearch, ChevronDown } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Checkbox } from "@components/ui/Checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@components/ui/Sheet"
 import { EmptyState } from "@components/ui/EmptyState"
-import { ProductGrid } from "@components/customer/ProductCard"
+import { ProductGrid, ProductGridSkeleton } from "@components/customer/ProductCard"
 import { useApi } from "@services/api"
 import { formatNaira } from "@lib/format"
 import { cn } from "@lib/utils"
@@ -32,7 +32,7 @@ function FilterGroup({ title, children }: { title: string; children: React.React
 }
 
 export function ShopPage() {
-  const { api } = useApi()
+  const { productApi, categoryApi, brandApi } = useApi()
   const [params, setParams] = useSearchParams()
   const query = params.get("q") ?? ""
   const categoryFilter = params.getAll("category")
@@ -46,6 +46,9 @@ export function ShopPage() {
   const [products, setProducts] = React.useState<any[]>([])
   const [categories, setCategories] = React.useState<any[]>([])
   const [brands, setBrands] = React.useState<any[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [loadFailed, setLoadFailed] = React.useState(false)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   const update = (fn: (p: URLSearchParams) => void) => {
     const next = new URLSearchParams(params)
@@ -57,22 +60,32 @@ export function ShopPage() {
   React.useEffect(() => setSearchInput(query), [query])
 
   React.useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setLoadFailed(false)
     const init = async () => {
       try {
         const [catRes, prodRes, brandRes] = await Promise.all([
-          api.categoryApi.list(),
-          api.productApi.list({ limit: 200 }),
-          api.brandApi.list()
+          categoryApi.list(),
+          productApi.list({ limit: 200 }),
+          brandApi.list(),
         ])
-        setCategories(catRes.categories || [])
+        if (cancelled) return
+        setCategories(Array.isArray(catRes) ? catRes : [])
         setProducts(prodRes.products || [])
-        setBrands(brandRes.brands || [])
+        setBrands(Array.isArray(brandRes) ? brandRes : [])
       } catch (err) {
         console.warn("Shop page data fetch failed:", err)
+        if (!cancelled) setLoadFailed(true)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
     init()
-  }, [api])
+    return () => {
+      cancelled = true
+    }
+  }, [productApi, categoryApi, brandApi, reloadKey])
 
   const filtered = React.useMemo(() => {
     let list = [...products]
@@ -122,6 +135,7 @@ export function ShopPage() {
 
   const filtersPanel = (
     <div className="space-y-5">
+      {categories.length > 0 && (
       <FilterGroup title="Department">
         <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
           {categories.map((c) => (
@@ -136,7 +150,9 @@ export function ShopPage() {
           ))}
         </div>
       </FilterGroup>
+      )}
 
+      {brands.length > 0 && (
       <FilterGroup title="Brand">
         <div className="max-h-[210px] space-y-2 overflow-y-auto pr-1">
           {brands.map((b) => (
@@ -150,6 +166,7 @@ export function ShopPage() {
           ))}
         </div>
       </FilterGroup>
+      )}
 
       <FilterGroup title="Price ceiling">
         <div className="flex items-baseline justify-between">
@@ -217,8 +234,11 @@ export function ShopPage() {
                 {query ? <>Results for &ldquo;{query}&rdquo;</> : "The full supermarket."}
               </h1>
               <p className="mt-2 text-[13px] text-fc-smoke">
-                {filtered.length} product{filtered.length !== 1 ? "s" : ""}
-                {activeFilterCount > 0 ? " matching your filters" : " across every aisle"} · same-day delivery in Lagos
+                {loading
+                  ? "Loading the catalogue…"
+                  : loadFailed
+                    ? "The catalogue could not be loaded right now"
+                    : `${filtered.length} product${filtered.length !== 1 ? "s" : ""}${activeFilterCount > 0 ? " matching your filters" : " across every aisle"} · same-day delivery in Lagos`}
               </p>
             </div>
 
@@ -286,13 +306,14 @@ export function ShopPage() {
           {activeFilterCount > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {categoryFilter.map((id) => {
+                const label = categories.find((c) => c.id === id)?.name ?? id
                 return (
                   <button
                     key={`c-${id}`}
                     onClick={() => toggleArrayParam("category", id)}
-                    className="inline-flex items-center gap-1.5 bg-fc-cream px-2.5 py-1 text-[11px] font-semibold text-fc-earth"
+                    className="inline-flex items-center gap-1.5 bg-fc-cream px-2.5 py-1 text-[11px] font-semibold text-fc-earth transition-colors hover:bg-fc-cream-200"
                   >
-                    {id} <X className="h-3 w-3" />
+                    {label} <X className="h-3 w-3" />
                   </button>
                 )
               })}
@@ -326,12 +347,28 @@ export function ShopPage() {
           </aside>
 
           <div className="min-w-0 flex-1">
-            {filtered.length === 0 ? (
+            {loading ? (
+              <ProductGridSkeleton count={PAGE_SIZE} />
+            ) : loadFailed ? (
+              <div className="border border-danger-200 bg-danger-50/30 px-6 py-14 text-center">
+                <p className="text-[15px] font-semibold text-fc-earth">We couldn&rsquo;t load the catalogue.</p>
+                <p className="mx-auto mt-1.5 max-w-sm text-[12px] leading-relaxed text-navy-600">
+                  This is usually a connection problem. Your cart is safe — try again in a moment.
+                </p>
+                <Button className="mt-5" onClick={() => setReloadKey((k) => k + 1)}>
+                  <ChevronDown className="h-4 w-4 rotate-180" /> Try again
+                </Button>
+              </div>
+            ) : filtered.length === 0 ? (
               <EmptyState
                 icon={PackageSearch}
-                title="Nothing matches that search."
-                description="Try a different keyword, widen the price ceiling, or clear the filters to see the whole supermarket."
-                action={{ label: "Clear filters", onClick: clearAll }}
+                title={query ? "Nothing matches that search." : "This shelf is empty right now."}
+                description={
+                  query
+                    ? "Try a different keyword, widen the price ceiling, or clear the filters to see the whole supermarket."
+                    : "No products are published yet. Check back shortly — the warehouse is still loading the aisles."
+                }
+                action={{ label: activeFilterCount > 0 || query ? "Clear filters" : "Back to home", onClick: activeFilterCount > 0 || query ? clearAll : undefined, href: activeFilterCount > 0 || query ? undefined : "/" }}
               />
             ) : (
               <>

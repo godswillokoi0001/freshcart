@@ -2,7 +2,7 @@ import * as React from "react"
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom"
 import {
   Search, ShoppingCart, Heart, User, Menu, LogOut, Package,
-  Bell, LayoutDashboard, Home, Store, Tags, BadgePercent, ClipboardList, UserRound, ArrowRight,
+  Bell, Home, Store, Tags, BadgePercent, UserRound, ArrowRight, KeyRound,
 } from "lucide-react"
 import { Logo } from "@components/shared/Logo"
 import { Button } from "@components/ui/Button"
@@ -34,7 +34,7 @@ function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const { itemCount } = useCart()
-  const { user, signIn, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const { count: wishlistCount } = useWishlist()
   const { success } = useToast()
 
@@ -49,10 +49,13 @@ function Header() {
     <>
       {/* Announcement */}
       <div className="bg-fc-earth text-fc-cream">
-        <div className="container flex h-9 items-center justify-center gap-2 text-[11px] font-medium tracking-[0.02em]">
-          <span className="hidden h-1 w-1 rounded-full bg-fc-amber sm:block" />
-          <span className="truncate">
+        <div className="container flex h-9 items-center justify-center gap-2 text-center text-[11px] font-medium tracking-[0.02em]">
+          <span className="hidden h-1 w-1 shrink-0 bg-fc-amber sm:block" />
+          <span className="hidden sm:inline">
             Free delivery on orders over <span className="font-bold">₦50,000</span> — order before 2 PM for same-day dispatch
+          </span>
+          <span className="sm:hidden">
+            Same-day Lagos delivery · free over <span className="font-bold">₦50,000</span>
           </span>
         </div>
       </div>
@@ -226,20 +229,10 @@ function Header() {
                         <UserRound className="mr-2.5 h-3.5 w-3.5" /> Create account
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-[0.12em] text-navy-400">
-                        Team portals
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => signIn("staff")}>
-                        <ClipboardList className="mr-2.5 h-3.5 w-3.5" /> Staff portal
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("rider")}>
-                        <Home className="mr-2.5 h-3.5 w-3.5" /> Rider app
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("admin")}>
-                        <LayoutDashboard className="mr-2.5 h-3.5 w-3.5" /> Admin dashboard
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("super-admin")}>
-                        <Tags className="mr-2.5 h-3.5 w-3.5" /> Super admin
+                      <DropdownMenuItem asChild>
+                        <Link to="/sign-in">
+                          <KeyRound className="mr-2.5 h-3.5 w-3.5" /> Team sign in
+                        </Link>
                       </DropdownMenuItem>
                     </>
                   )}
@@ -439,9 +432,9 @@ function MobileBottomNav() {
 
 export function CustomerLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-fc-chalk">
+    <div className="flex min-h-screen flex-col bg-fc-chalk pb-[60px] md:pb-0">
       <Header />
-      <main className="flex-1 pb-16 md:pb-0">
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

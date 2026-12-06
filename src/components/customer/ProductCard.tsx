@@ -148,6 +148,34 @@ export function ProductCard({ product, className }: { product: Product; classNam
   )
 }
 
+/** Loading placeholder that matches the product grid geometry exactly. */
+export function ProductGridSkeleton({ count = 10, className }: { count?: number; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+        className
+      )}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex flex-col bg-white">
+          <div className="aspect-square w-full animate-pulse bg-navy-100" />
+          <div className="flex flex-1 flex-col gap-2 p-3.5">
+            <div className="h-2 w-1/3 animate-pulse bg-navy-100" />
+            <div className="h-3 w-4/5 animate-pulse bg-navy-100" />
+            <div className="h-3 w-1/2 animate-pulse bg-navy-100" />
+            <div className="mt-auto flex items-end justify-between pt-3">
+              <div className="h-4 w-16 animate-pulse bg-navy-100" />
+              <div className="h-8 w-14 animate-pulse bg-navy-100" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
   return (
     <div
