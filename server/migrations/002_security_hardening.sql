@@ -2,53 +2,7 @@
 -- This migration is idempotent and never deletes customer or order records.
 
 -- ---------------------------------------------------------------------------
--- 1. Auth triggers: never trust client-supplied role metadata, never auto-verify
--- ---------------------------------------------------------------------------
-DROP TRIGGER IF EXISTS on_auth_user_created_before ON auth.users;
-DROP FUNCTION IF EXISTS public.handle_new_auth_user();
-
-CREATE OR REPLACE FUNCTION public.handle_auth_user_profile()
-RETURNS TRIGGER AS $$
-DECLARE
-  v_name TEXT;
-  v_phone TEXT;
-BEGIN
-  -- New sign-ups are always customers. Privileged roles are granted explicitly
-  -- by an administrator through the backend, never through signup metadata.
-  v_name := COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1));
-  v_phone := NEW.raw_user_meta_data->>'phone';
-
-  INSERT INTO public.profiles (id, email, full_name, phone, role, status)
-  VALUES (NEW.id, NEW.email, v_name, v_phone, 'customer', 'ACTIVE')
-  ON CONFLICT (id) DO UPDATE
-  SET email = EXCLUDED.email,
-      full_name = COALESCE(EXCLUDED.full_name, profiles.full_name),
-      phone = COALESCE(EXCLUDED.phone, profiles.phone);
-      -- role is intentionally NOT updated from client metadata
-
-  INSERT INTO public.users (id, email, full_name, phone, role, status)
-  VALUES (NEW.id, NEW.email, v_name, v_phone, 'customer', 'ACTIVE')
-  ON CONFLICT (id) DO UPDATE
-  SET email = EXCLUDED.email,
-      full_name = COALESCE(EXCLUDED.full_name, users.full_name),
-      phone = COALESCE(EXCLUDED.phone, users.phone);
-      -- role is intentionally NOT updated from client metadata
-
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS on_auth_user_created_after ON auth.users;
-CREATE TRIGGER on_auth_user_created_after
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_auth_user_profile();
-
--- Authenticated users may not change their own role through Supabase.
-REVOKE UPDATE (role, status) ON public.profiles FROM anon, authenticated;
-REVOKE UPDATE (role, status) ON public.users FROM anon, authenticated;
-
--- ---------------------------------------------------------------------------
--- 2. Warehouse pick state: items start unpicked and must be explicitly resolved
+-- 1. Warehouse pick state: items start unpicked and must be explicitly resolved
 -- ---------------------------------------------------------------------------
 ALTER TABLE order_items ALTER COLUMN picked_status SET DEFAULT 'PENDING';
 ALTER TABLE order_items DROP CONSTRAINT IF EXISTS order_items_picked_status_check;
@@ -116,7 +70,7 @@ CREATE OR REPLACE FUNCTION public.is_staff()
 RETURNS boolean AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND role IN ('admin', 'super-admin', 'staff')
+    WHERE id = public.app_current_user_id() AND role IN ('admin', 'super-admin', 'staff')
   );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
@@ -124,18 +78,18 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER;
 DROP POLICY IF EXISTS "Users can view profiles" ON profiles;
 DROP POLICY IF EXISTS "Users can view own profile or staff can view all" ON profiles;
 CREATE POLICY "Users can view own profile or staff can view all" ON profiles
-  FOR SELECT USING (auth.uid() = id OR public.is_staff());
+  FOR SELECT USING (public.app_current_user_id() = id OR public.is_staff());
 
 DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
 CREATE POLICY "Users can update own profile" ON profiles
-  FOR UPDATE USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+  FOR UPDATE USING (public.app_current_user_id() = id) WITH CHECK (public.app_current_user_id() = id);
 
 -- Orders: customers own orders; riders only assigned orders; staff all.
 DROP POLICY IF EXISTS "Users can view own orders" ON orders;
 DROP POLICY IF EXISTS "Scoped order visibility" ON orders;
 CREATE POLICY "Scoped order visibility" ON orders FOR SELECT USING (
-  auth.uid() = customer_id
-  OR auth.uid() = rider_id
+  public.app_current_user_id() = customer_id
+  OR public.app_current_user_id() = rider_id
   OR public.is_staff()
 );
 
@@ -145,7 +99,7 @@ CREATE POLICY "Order children visible with order" ON order_items FOR SELECT USIN
   EXISTS (
     SELECT 1 FROM orders o
     WHERE o.id = order_items.order_id
-      AND (o.customer_id = auth.uid() OR o.rider_id = auth.uid() OR public.is_staff())
+      AND (o.customer_id = public.app_current_user_id() OR o.rider_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
@@ -154,7 +108,7 @@ CREATE POLICY "Order timeline visible with order" ON order_timeline FOR SELECT U
   EXISTS (
     SELECT 1 FROM orders o
     WHERE o.id = order_timeline.order_id
-      AND (o.customer_id = auth.uid() OR o.rider_id = auth.uid() OR public.is_staff())
+      AND (o.customer_id = public.app_current_user_id() OR o.rider_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
@@ -163,7 +117,7 @@ CREATE POLICY "Order history visible with order" ON order_status_history FOR SEL
   EXISTS (
     SELECT 1 FROM orders o
     WHERE o.id = order_status_history.order_id
-      AND (o.customer_id = auth.uid() OR o.rider_id = auth.uid() OR public.is_staff())
+      AND (o.customer_id = public.app_current_user_id() OR o.rider_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
@@ -173,14 +127,14 @@ CREATE POLICY "Proof of delivery restricted" ON proof_of_delivery FOR SELECT USI
   EXISTS (
     SELECT 1 FROM orders o
     WHERE o.id = proof_of_delivery.order_id
-      AND (o.customer_id = auth.uid() OR o.rider_id = auth.uid() OR public.is_staff())
+      AND (o.customer_id = public.app_current_user_id() OR o.rider_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
 -- Delivery assignments: assigned rider or staff.
 DROP POLICY IF EXISTS "Delivery assignments scoped" ON delivery_assignments;
 CREATE POLICY "Delivery assignments scoped" ON delivery_assignments FOR SELECT USING (
-  rider_id = auth.uid() OR public.is_staff()
+  rider_id = public.app_current_user_id() OR public.is_staff()
 );
 
 DROP POLICY IF EXISTS "Delivery history scoped" ON delivery_status_history;
@@ -188,7 +142,7 @@ CREATE POLICY "Delivery history scoped" ON delivery_status_history FOR SELECT US
   EXISTS (
     SELECT 1 FROM delivery_assignments da
     WHERE da.id = delivery_status_history.delivery_id
-      AND (da.rider_id = auth.uid() OR public.is_staff())
+      AND (da.rider_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
@@ -197,7 +151,7 @@ DROP POLICY IF EXISTS "Payments visible to owner or staff" ON payments;
 CREATE POLICY "Payments visible to owner or staff" ON payments FOR SELECT USING (
   EXISTS (
     SELECT 1 FROM orders o
-    WHERE o.id = payments.order_id AND (o.customer_id = auth.uid() OR public.is_staff())
+    WHERE o.id = payments.order_id AND (o.customer_id = public.app_current_user_id() OR public.is_staff())
   )
 );
 
@@ -206,7 +160,7 @@ CREATE POLICY "Coupons public read" ON coupons FOR SELECT USING (status = 'ACTIV
 
 DROP POLICY IF EXISTS "Coupon usage restricted" ON coupon_usage;
 CREATE POLICY "Coupon usage restricted" ON coupon_usage FOR SELECT USING (
-  user_id = auth.uid() OR public.is_staff()
+  user_id = public.app_current_user_id() OR public.is_staff()
 );
 
 -- Audit logs: staff only.
@@ -215,8 +169,8 @@ CREATE POLICY "Audit logs staff only" ON audit_logs FOR SELECT USING (public.is_
 
 -- Users table mirrors credentials and must never be readable through the anon key.
 DROP POLICY IF EXISTS "Users table self only" ON users;
-CREATE POLICY "Users table self only" ON users FOR SELECT USING (auth.uid() = id);
+CREATE POLICY "Users table self only" ON users FOR SELECT USING (public.app_current_user_id() = id);
 
 -- Reviews: inserts must be self-authored; edits/approval remain server-side.
 DROP POLICY IF EXISTS "Users can insert reviews" ON reviews;
-CREATE POLICY "Users can insert reviews" ON reviews FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can insert reviews" ON reviews FOR INSERT WITH CHECK (public.app_current_user_id() = user_id);

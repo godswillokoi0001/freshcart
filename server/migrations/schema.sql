@@ -4,6 +4,12 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+-- The app authenticates with its own JWTs, not Supabase Auth, so no database session
+-- identifies the user. This placeholder keeps policies valid and denies non-owner roles;
+-- the server's owner connection scopes data per user in the route handlers.
+CREATE OR REPLACE FUNCTION public.app_current_user_id()
+RETURNS uuid AS $$ SELECT NULL::uuid $$ LANGUAGE sql STABLE;
+
 -- 1. Roles Table
 CREATE TABLE IF NOT EXISTS roles (
   id TEXT PRIMARY KEY,
@@ -433,56 +439,6 @@ CREATE INDEX IF NOT EXISTS idx_payments_ref ON payments(reference);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
 
--- Profile / User Synchronization Functions and Triggers
-CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  IF NEW.email_confirmed_at IS NULL THEN
-    NEW.email_confirmed_at := NOW();
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS on_auth_user_created_before ON auth.users;
-CREATE TRIGGER on_auth_user_created_before
-  BEFORE INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
-
-CREATE OR REPLACE FUNCTION public.handle_auth_user_profile()
-RETURNS TRIGGER AS $$
-DECLARE
-  v_role TEXT;
-  v_name TEXT;
-  v_phone TEXT;
-BEGIN
-  v_role := COALESCE(NEW.raw_user_meta_data->>'role', 'customer');
-  v_name := COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1));
-  v_phone := NEW.raw_user_meta_data->>'phone';
-
-  INSERT INTO public.profiles (id, email, full_name, phone, role, status)
-  VALUES (NEW.id, NEW.email, v_name, v_phone, v_role, 'ACTIVE')
-  ON CONFLICT (id) DO UPDATE
-  SET email = EXCLUDED.email,
-      full_name = COALESCE(EXCLUDED.full_name, profiles.full_name),
-      phone = COALESCE(EXCLUDED.phone, profiles.phone);
-
-  INSERT INTO public.users (id, email, full_name, phone, role, status)
-  VALUES (NEW.id, NEW.email, v_name, v_phone, v_role, 'ACTIVE')
-  ON CONFLICT (id) DO UPDATE
-  SET email = EXCLUDED.email,
-      full_name = COALESCE(EXCLUDED.full_name, users.full_name),
-      phone = COALESCE(EXCLUDED.phone, users.phone);
-
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS on_auth_user_created_after ON auth.users;
-CREATE TRIGGER on_auth_user_created_after
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_auth_user_profile();
-
 -- -------------------------------------------------------------
 -- Row Level Security (RLS) Policies
 -- -------------------------------------------------------------
@@ -518,34 +474,34 @@ DROP POLICY IF EXISTS "Users can view profiles" ON profiles;
 CREATE POLICY "Users can view profiles" ON profiles FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
-CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (public.app_current_user_id() = id);
 
 -- Addresses: user can CRUD own addresses
 DROP POLICY IF EXISTS "Users can manage own addresses" ON addresses;
-CREATE POLICY "Users can manage own addresses" ON addresses FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users can manage own addresses" ON addresses FOR ALL USING (public.app_current_user_id() = user_id);
 
 -- Cart items: user can CRUD own cart items
 DROP POLICY IF EXISTS "Users can manage own cart items" ON cart_items;
-CREATE POLICY "Users can manage own cart items" ON cart_items FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users can manage own cart items" ON cart_items FOR ALL USING (public.app_current_user_id() = user_id);
 
 -- Wishlist items: user can CRUD own wishlist items
 DROP POLICY IF EXISTS "Users can manage own wishlist items" ON wishlist_items;
-CREATE POLICY "Users can manage own wishlist items" ON wishlist_items FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users can manage own wishlist items" ON wishlist_items FOR ALL USING (public.app_current_user_id() = user_id);
 
 -- Orders: users can view own orders, staff/admin can view all
 DROP POLICY IF EXISTS "Users can view own orders" ON orders;
 CREATE POLICY "Users can view own orders" ON orders FOR SELECT USING (
-  auth.uid() = customer_id 
-  OR EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'super-admin', 'staff', 'rider'))
+  public.app_current_user_id() = customer_id 
+  OR EXISTS (SELECT 1 FROM profiles WHERE id = public.app_current_user_id() AND role IN ('admin', 'super-admin', 'staff', 'rider'))
 );
 
 -- Notifications: users manage own notifications
 DROP POLICY IF EXISTS "Users can manage own notifications" ON notifications;
-CREATE POLICY "Users can manage own notifications" ON notifications FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users can manage own notifications" ON notifications FOR ALL USING (public.app_current_user_id() = user_id);
 
 -- Reviews: public can view approved reviews, users can insert
 DROP POLICY IF EXISTS "Public can view reviews" ON reviews;
 CREATE POLICY "Public can view reviews" ON reviews FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Users can insert reviews" ON reviews;
-CREATE POLICY "Users can insert reviews" ON reviews FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can insert reviews" ON reviews FOR INSERT WITH CHECK (public.app_current_user_id() = user_id);
