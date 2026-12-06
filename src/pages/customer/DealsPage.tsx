@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { BadgePercent } from "lucide-react"
 import { ProductGrid, ProductGridSkeleton } from "@/components/customer/ProductCard"
+import { QuickAddButton } from "@/components/customer/QuickAddButton"
 import { useApi } from "@services/api"
 import { discountPercent, formatNaira } from "@lib/format"
 import type { Product } from "@app-types/index"
@@ -58,7 +59,8 @@ export function DealsPage() {
           <div className="container">
             <div className="grid divide-y divide-fc-cream-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {deepest.map((p) => (
-                <Link key={p.id} to={`/products/${p.slug}`} className="group py-5 sm:px-6 sm:first:pl-0 sm:last:pr-0">
+                <div key={p.id} className="group relative py-5 sm:px-6 sm:first:pl-0 sm:last:pr-0">
+                  <Link to={`/products/${p.slug}`} className="absolute inset-0 z-10" aria-label={`View ${p.name}`} />
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-market">
                       {discountPercent(p.price, p.compareAtPrice)}% off
@@ -68,11 +70,14 @@ export function DealsPage() {
                   <p className="mt-2 line-clamp-1 text-[14px] font-semibold text-fc-earth transition-colors group-hover:text-fc-market">
                     {p.name}
                   </p>
-                  <p className="tnum mt-1.5 text-[13px] text-fc-smoke">
-                    <span className="text-[16px] font-bold text-fc-earth">{formatNaira(p.price)}</span>{" "}
-                    {p.compareAtPrice ? <span className="line-through">{formatNaira(p.compareAtPrice)}</span> : null}
-                  </p>
-                </Link>
+                  <div className="mt-1.5 flex items-end justify-between gap-3">
+                    <p className="tnum text-[13px] text-fc-smoke">
+                      <span className="text-[16px] font-bold text-fc-earth">{formatNaira(p.price)}</span>{" "}
+                      {p.compareAtPrice ? <span className="line-through">{formatNaira(p.compareAtPrice)}</span> : null}
+                    </p>
+                    <QuickAddButton product={p} className="z-20 shrink-0" />
+                  </div>
+                </div>
               ))}
             </div>
           </div>

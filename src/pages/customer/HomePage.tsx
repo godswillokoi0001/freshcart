@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, ArrowUpRight, ShoppingBag } from "lucide-react"
 import { ProductGrid } from "@components/customer/ProductCard"
+import { QuickAddButton } from "@components/customer/QuickAddButton"
 import { CategoryCard } from "@components/customer/CategoryCard"
 import { ProductImage } from "@components/shared/ProductImage"
 import { categories } from "@data/categories"
@@ -193,10 +194,12 @@ function DealLedger() {
 
         <div className="mt-7 grid gap-px bg-fc-cream-200 lg:grid-cols-12">
           {/* Spotlight — editorial, image-forward */}
-          <Link
-            to={`/products/${spotlight.slug}`}
-            className="group relative flex flex-col justify-end overflow-hidden bg-fc-earth lg:col-span-4"
-          >
+          <div className="group relative flex flex-col justify-end overflow-hidden bg-fc-earth lg:col-span-4">
+            <Link
+              to={`/products/${spotlight.slug}`}
+              className="absolute inset-0 z-10"
+              aria-label={`View ${spotlight.name}`}
+            />
             <ProductImage
               productName={spotlight.name}
               categoryName={spotlight.categoryName}
@@ -220,7 +223,8 @@ function DealLedger() {
                 )}
               </div>
             </div>
-          </Link>
+            <QuickAddButton product={spotlight} tone="dark" className="absolute right-4 top-4 z-20" />
+          </div>
 
           {/* Ledger rows — a price list, not another card grid */}
           <div className="bg-white lg:col-span-8">
@@ -228,11 +232,13 @@ function DealLedger() {
               {rest.map((p) => {
                 const saving = p.compareAtPrice ? p.compareAtPrice - p.price : 0
                 return (
-                  <li key={p.id}>
+                  <li key={p.id} className="group relative">
                     <Link
                       to={`/products/${p.slug}`}
-                      className="group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-fc-chalk sm:px-5"
-                    >
+                      className="absolute inset-0 z-10"
+                      aria-label={`View ${p.name}`}
+                    />
+                    <div className="flex items-center gap-4 px-4 py-4 transition-colors group-hover:bg-fc-chalk sm:px-5">
                       <ProductImage
                         productName={p.name}
                         categoryName={p.categoryName}
@@ -255,7 +261,8 @@ function DealLedger() {
                           </p>
                         )}
                       </div>
-                    </Link>
+                      <QuickAddButton product={p} className="z-20 shrink-0" />
+                    </div>
                   </li>
                 )
               })}
@@ -300,7 +307,8 @@ function ShelfSpotlight() {
 
           <div className="grid grid-cols-3 gap-px bg-fc-cream-200 lg:col-span-7">
             {shelf.map((p) => (
-              <Link key={p.id} to={`/products/${p.slug}`} className="group bg-white">
+              <div key={p.id} className="group relative bg-white">
+                <Link to={`/products/${p.slug}`} className="absolute inset-0 z-10" aria-label={`View ${p.name}`} />
                 <div className="aspect-square overflow-hidden bg-fc-cream">
                   <ProductImage
                     productName={p.name}
@@ -310,11 +318,14 @@ function ShelfSpotlight() {
                     size="md"
                   />
                 </div>
-                <div className="p-2.5">
-                  <p className="truncate text-[12px] font-semibold text-fc-earth">{p.name}</p>
-                  <p className="tnum mt-0.5 text-[11px] text-fc-smoke">{formatNaira(p.price)}</p>
+                <div className="flex items-end justify-between gap-2 p-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-semibold text-fc-earth">{p.name}</p>
+                    <p className="tnum mt-0.5 text-[11px] text-fc-smoke">{formatNaira(p.price)}</p>
+                  </div>
+                  <QuickAddButton product={p} className="z-20 shrink-0" />
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>
