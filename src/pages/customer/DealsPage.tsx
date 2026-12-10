@@ -1,22 +1,31 @@
+import * as React from "react"
 import { Link } from "react-router-dom"
 import { BadgePercent } from "lucide-react"
 import { ProductGrid } from "@components/customer/ProductCard"
+import { EmptyState } from "@components/ui/EmptyState"
 import { useApi } from "@services/api"
+import { products as catalogProducts } from "@data/products"
+import { discountPercent, formatNaira } from "@lib/format"
+import { ProductImage } from "@components/shared/ProductImage"
+
+const catalogDeals = catalogProducts.filter((p) => p.compareAtPrice && p.categoryName !== "Beverages")
+
 export function DealsPage() {
-  const { api } = useApi()
-  const [dealProducts, setDealProducts] = useState<any[]>([])
+  const { productApi } = useApi()
+  const [dealProducts, setDealProducts] = React.useState<any[]>([])
 
   React.useEffect(() => {
     const fetchDeals = async () => {
       try {
-        const res = await api.productApi.list({ featured: true, limit: 50 })
+        const res = await productApi.list({ deal: true, limit: 100 })
         setDealProducts(res.products || [])
       } catch (err) {
-        console.warn("Failed to fetch deals:", err)
+        console.warn("Failed to fetch deals, using local catalogue:", err)
+        setDealProducts(catalogDeals)
       }
     }
     fetchDeals()
-  }, [api])
+  }, [productApi])
 
   const deepest = [...dealProducts]
     .sort((a, b) => (discountPercent(b.price, b.compareAtPrice) ?? 0) - (discountPercent(a.price, a.compareAtPrice) ?? 0))
@@ -41,30 +50,36 @@ export function DealsPage() {
         </div>
       </header>
 
-      {/* Headline savings */}
-      <section className="border-b border-fc-cream-200 bg-fc-cream">
-        <div className="container">
-          <div className="grid divide-y divide-fc-cream-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {deepest.map((p) => (
-              <Link key={p.id} to={`/products/${p.slug}`} className="group py-5 sm:px-6 sm:first:pl-0 sm:last:pr-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-market">
-                    {discountPercent(p.price, p.compareAtPrice)}% off
-                  </span>
-                  <span className="shrink-0 text-[10px] text-fc-smoke">{p.unit}</span>
-                </div>
-                <p className="mt-2 line-clamp-1 text-[14px] font-semibold text-fc-earth transition-colors group-hover:text-fc-market">
-                  {p.name}
-                </p>
-                <p className="tnum mt-1.5 text-[13px] text-fc-smoke">
-                  <span className="text-[16px] font-bold text-fc-earth">{formatNaira(p.price)}</span>{" "}
-                  <span className="line-through">{formatNaira(p.compareAtPrice!)}</span>
-                </p>
-              </Link>
-            ))}
+      {deepest.length > 0 && (
+        <section className="border-b border-fc-cream-200 bg-fc-cream">
+          <div className="container">
+            <div className="grid divide-y divide-fc-cream-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {deepest.map((p) => (
+                <Link key={p.id} to={`/products/${p.slug}`} className="group flex items-center gap-3 py-5 sm:gap-4 sm:px-6 sm:first:pl-0 sm:last:pr-0">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden bg-white">
+                    <ProductImage productName={p.name} categoryName={p.categoryName} imageUrl={p.imageUrl} className="h-full w-full" size="sm" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-fc-market">
+                        {discountPercent(p.price, p.compareAtPrice)}% off
+                      </span>
+                      <span className="shrink-0 text-[10px] text-fc-smoke">{p.unit}</span>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-[14px] font-semibold text-fc-earth transition-colors group-hover:text-fc-market">
+                      {p.name}
+                    </p>
+                    <p className="tnum mt-1 text-[13px] text-fc-smoke">
+                      <span className="text-[16px] font-bold text-fc-earth">{formatNaira(p.price)}</span>{" "}
+                      {p.compareAtPrice && <span className="line-through">{formatNaira(p.compareAtPrice)}</span>}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <div className="container py-10 sm:py-12">
         <nav className="mb-6 flex items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
@@ -75,7 +90,7 @@ export function DealsPage() {
 
         <div className="mb-6 flex items-baseline justify-between">
           <h2 className="text-[17px] font-bold tracking-tight text-fc-earth">
-            {dealProducts.length} products on offer
+            {dealProducts.length} product{dealProducts.length !== 1 ? "s" : ""} on offer
           </h2>
           <Link
             to="/shop?availability=on-sale&sort=discount"
@@ -85,7 +100,16 @@ export function DealsPage() {
           </Link>
         </div>
 
-        <ProductGrid products={dealProducts} />
+        {dealProducts.length === 0 ? (
+          <EmptyState
+            icon={BadgePercent}
+            title="No markdowns right now."
+            description="The warehouse revises prices each morning. Check back soon, or browse the full supermarket."
+            action={{ label: "Shop all products", href: "/shop" }}
+          />
+        ) : (
+          <ProductGrid products={dealProducts} />
+        )}
       </div>
     </div>
   )

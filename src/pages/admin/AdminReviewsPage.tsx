@@ -12,41 +12,33 @@ import { cn } from "@lib/utils"
 const ratingFilters = ["all", "5", "4", "3", "2", "1"] as const
 
 export function AdminReviewsPage() {
-  const { api } = useApi()
-  const [reviews, setReviews] = useState<any[]>([])
+  const { adminApi } = useApi()
+  const [reviews, setReviews] = React.useState<any[]>([])
   const [search, setSearch] = React.useState("")
   const [ratingFilter, setRatingFilter] = React.useState<typeof ratingFilters[number]>("all")
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
       try {
-        const res = await api.reviewApi.list()
-        setReviews(res.reviews || [])
+        const res = await adminApi.getReviews()
+        if (!cancelled) setReviews(res.reviews || [])
       } catch (err) {
         console.warn("Admin reviews fetch failed:", err)
       }
     }
     init()
-  }, [api])
-
-  React.useEffect(() => {
-    const fetchReviews = async () => {
-      try {
-        const res = await api.reviewApi.list()
-        setReviews(res.reviews || [])
-      } catch (err) {
-        console.warn("Admin reviews re-fetch failed:", err)
-      }
+    return () => {
+      cancelled = true
     }
-    fetchReviews()
-  }, [api])
+  }, [adminApi])
 
   const filtered = React.useMemo(() => {
     let list = [...reviews]
     if (search) { const q = search.toLowerCase(); list = list.filter(r => r.title.toLowerCase().includes(q) || r.comment.toLowerCase().includes(q) || r.customerName.toLowerCase().includes(q)) }
     if (ratingFilter !== "all") list = list.filter(r => r.rating === Number(ratingFilter))
     return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-  }, [search, ratingFilter])
+  }, [reviews, search, ratingFilter])
 
   return (
     <div className="space-y-6">

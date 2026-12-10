@@ -12,10 +12,10 @@ import { cn } from "@lib/utils"
 
 export function AdminSettingsPage() {
   const { success, error } = useToast()
-  const [general, setGeneral] = React.useState({ storeName: "FreshCart Supermarket", email: "hello@freshcart.ng", phone: "+234 800 373 7427", address: "12 Marina Road, Lagos Island, Lagos", timezone: "Africa/Lagos", currency: "NGN" })
+  const [general, setGeneral] = React.useState({ storeName: "FreshCart Supermarket", email: "hello@freshcart.ng", phone: "+234 800 373 7427", address: "Wetheral Road, Owerri, Imo State", timezone: "Africa/Lagos", currency: "NGN" })
   const [notifications, setNotifications] = React.useState({ emailOrders: true, emailLowStock: true, smsDelivery: false, pushPromos: true, pushOrders: true })
   const [payments, setPayments] = React.useState({ paystackEnabled: true, paystackPublicKey: "pk_test_...", paystackSecretKey: "sk_test_...", bankTransferEnabled: true, codEnabled: true, minCodAmount: 5000 })
-  const [delivery, setDelivery] = React.useState({ freeThreshold: 50000, expressFee: 2000, standardFee: 1500, areas: ["Victoria Island", "Lekki", "Ikoyi", "Ikeja", "Yaba", "Surulere", "Ogudu"] })
+  const [delivery, setDelivery] = React.useState({ freeThreshold: 100000, expressFee: 2000, standardFee: 1500, areas: ["Owerri Municipal", "New Owerri", "Aladinma", "GRA Owerri", "Ikenegbu", "Orji", "Naze"] })
   const [security, setSecurity] = React.useState({ twoFactor: true, sessionTimeout: 30, passwordMinLength: 8, loginAttempts: 5 })
 
   const tabs = [

@@ -10,6 +10,7 @@ import { ProductImage } from "@components/shared/ProductImage"
 import { formatNaira, formatDate } from "@lib/format"
 import { cn } from "@lib/utils"
 import { useToast } from "@context/ToastContext"
+import { useApi } from "@services/api"
 import type { OrderStatus } from "@app-types/index"
 
 const statusFlow: OrderStatus[] = [
@@ -33,14 +34,23 @@ export function StaffOrderDetailPage() {
 
   const [picked, setPicked] = React.useState<Record<string, "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED">>({})
   const [subNotes, setSubNotes] = React.useState<Record<string, string>>({})
-  const [selectedRider, setSelectedRider] = React.useState(order?.riderName ?? "Michael Eze")
+  const { adminApi } = useApi()
+  const [riders, setRiders] = React.useState<any[]>([])
+  const [selectedRider, setSelectedRider] = React.useState(order?.riderName ?? "")
+
+  React.useEffect(() => {
+    adminApi
+      .getRiders()
+      .then((rows) => setRiders(Array.isArray(rows) ? rows : []))
+      .catch((err) => console.warn("Rider roster fetch failed:", err))
+  }, [adminApi])
 
   React.useEffect(() => {
     if (order) {
       const initialPicked: Record<string, "PICKED" | "OUT_OF_STOCK" | "SUBSTITUTED"> = {}
       const initialNotes: Record<string, string> = {}
       order.items.forEach((it) => {
-        if (it.pickedStatus) initialPicked[it.productId] = it.pickedStatus
+        if (it.pickedStatus && it.pickedStatus !== "PENDING") initialPicked[it.productId] = it.pickedStatus
         if (it.substitutionNote) initialNotes[it.productId] = it.substitutionNote
       })
       setPicked(initialPicked)
@@ -83,8 +93,12 @@ export function StaffOrderDetailPage() {
   }
 
   const handleAssignRider = () => {
-    const riderId = selectedRider === "Michael Eze" ? "rider-1" : selectedRider === "David Okafor" ? "rider-2" : "rider-3"
-    assignRider(order.id, riderId, selectedRider)
+    const rider = riders.find((r) => r.name === selectedRider)
+    if (!rider) {
+      error("Select a rider", "Choose an available rider from the list.")
+      return
+    }
+    assignRider(order.id, rider.id, rider.name)
   }
 
   return (
@@ -232,9 +246,12 @@ export function StaffOrderDetailPage() {
                   onChange={(e) => setSelectedRider(e.target.value)}
                   className="flex-1 rounded-[2px] border border-navy-300 bg-white px-2.5 py-1.5 text-xs text-navy-900 focus:border-fc-leaf"
                 >
-                  <option value="Michael Eze">Michael Eze (VI / Lekki)</option>
-                  <option value="David Okafor">David Okafor (Ikeja / Maryland)</option>
-                  <option value="Emmanuel Bello">Emmanuel Bello (Yaba / Surulere)</option>
+                  <option value="">Select a rider</option>
+                  {riders.map((r) => (
+                    <option key={r.id} value={r.name}>
+                      {r.name}{r.vehicle ? ` (${r.vehicle})` : ""}
+                    </option>
+                  ))}
                 </select>
                 <Button size="sm" onClick={handleAssignRider}>
                   Assign

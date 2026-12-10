@@ -19,10 +19,10 @@ export const defaultAddress: Address = {
   label: "Home",
   fullName: "Amaka Obi",
   phone: "+234 803 555 1234",
-  line1: "14B Adeola Odeku Street",
+  line1: "14B Wetheral Road",
   line2: "Apartment 7C",
-  city: "Victoria Island",
-  state: "Lagos",
+  city: "New Owerri",
+  state: "Imo State",
   isDefault: true,
 }
 
@@ -33,8 +33,8 @@ export const workAddress: Address = {
   phone: "+234 803 555 1234",
   line1: "Plot 7 Ahmadu Bello Way",
   line2: "3rd Floor, Blue Pearl Building",
-  city: "Victoria Island",
-  state: "Lagos",
+  city: "New Owerri",
+  state: "Imo State",
   isDefault: false,
 }
 

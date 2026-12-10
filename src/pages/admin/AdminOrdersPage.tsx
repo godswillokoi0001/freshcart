@@ -1,9 +1,9 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Search, ChevronRight } from "lucide-react"
+import { Search, ChevronRight, Loader2 } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Input } from "@components/ui/Input"
-import { adminOrders } from "@data/admin-orders"
+import { useOrders } from "@context/OrdersContext"
 import { formatNaira, formatDate } from "@lib/format"
 import { OrderStatusBadge, PaymentStatusBadge } from "@components/shared/StatusBadges"
 
@@ -11,12 +11,13 @@ const statuses = ["all", "PENDING", "CONFIRMED", "PREPARING", "PACKED", "READY_F
 const paymentStatuses = ["all", "PAID", "UNPAID", "PENDING", "REFUNDED"] as const
 
 export function AdminOrdersPage() {
+  const { orders } = useOrders()
   const [statusFilter, setStatusFilter] = React.useState<typeof statuses[number]>("all")
   const [paymentFilter, setPaymentFilter] = React.useState<typeof paymentStatuses[number]>("all")
   const [search, setSearch] = React.useState("")
 
   const filtered = React.useMemo(() => {
-    let list = [...adminOrders]
+    let list = [...orders]
     if (search) {
       const q = search.toLowerCase()
       list = list.filter((o) => o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q))
@@ -24,13 +25,12 @@ export function AdminOrdersPage() {
     if (statusFilter !== "all") list = list.filter((o) => o.status === statusFilter)
     if (paymentFilter !== "all") list = list.filter((o) => o.paymentStatus === paymentFilter)
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-  }, [search, statusFilter, paymentFilter])
+  }, [orders, search, statusFilter, paymentFilter])
 
-  const gross = filtered.reduce((sum, o) => sum + o.total, 0)
+  const gross = filtered.reduce((sum, o) => sum + Number(o.total || 0), 0)
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <p className="text-[13px] font-semibold text-fc-earth">
@@ -64,9 +64,9 @@ export function AdminOrdersPage() {
       {/* Mobile list */}
       <div className="block space-y-2.5 sm:hidden">
         {filtered.map((o) => (
-          <Link key={o.id} to={`/admin/orders/${o.id}`} className="block border border-fc-cream-200 bg-white p-4 transition-colors hover:border-navy-300">
+          <Link key={o.id} to={`/staff/orders/${o.id}`} className="block border border-fc-cream-200 bg-white p-4 transition-colors hover:border-navy-300">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-bold text-fc-earth">{o.orderNumber}</span>
+              <span className="text-[13px] font-bold text-fc-earth">#{o.orderNumber}</span>
               <span className="tnum text-[13px] font-bold text-fc-earth">{formatNaira(o.total)}</span>
             </div>
             <p className="mt-0.5 truncate text-[11px] text-fc-smoke">{o.customerName} · {o.items.length} items</p>
@@ -104,7 +104,7 @@ export function AdminOrdersPage() {
               {filtered.map((o) => (
                 <tr key={o.id}>
                   <td className="pl-5">
-                    <Link to={`/admin/orders/${o.id}`} className="font-semibold text-fc-earth hover:text-fc-market">{o.orderNumber}</Link>
+                    <Link to={`/staff/orders/${o.id}`} className="font-semibold text-fc-earth hover:text-fc-market">#{o.orderNumber}</Link>
                   </td>
                   <td className="max-w-[180px] truncate">{o.customerName}</td>
                   <td className="tnum text-center text-navy-500">{o.items.length}</td>
@@ -113,7 +113,7 @@ export function AdminOrdersPage() {
                   <td><OrderStatusBadge status={o.status} /></td>
                   <td className="whitespace-nowrap text-[11px] text-navy-400">{formatDate(o.createdAt)}</td>
                   <td className="pr-5 text-right">
-                    <Link to={`/admin/orders/${o.id}`} className="text-[11px] font-semibold text-fc-leaf hover:underline">View</Link>
+                    <Link to={`/staff/orders/${o.id}`} className="text-[11px] font-semibold text-fc-leaf hover:underline">View</Link>
                   </td>
                 </tr>
               ))}

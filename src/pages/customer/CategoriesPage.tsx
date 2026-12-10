@@ -5,8 +5,8 @@ import { categories } from "@data/categories"
 export function CategoriesPage() {
   const departments = [
     { title: "Fresh & farm", ids: ["vegetables", "fruits", "eggs", "chicken", "meat", "fish"] },
-    { title: "Pantry staples", ids: ["rice", "beans", "garri", "grains", "pasta", "noodles", "cooking-oil", "bread"] },
-    { title: "Dairy & drinks", ids: ["milk", "beverages", "cereals", "biscuits"] },
+    { title: "Pantry staples", ids: ["rice", "beans", "garri", "grains", "pasta", "noodles", "cooking-oil"] },
+    { title: "Dairy & breakfast", ids: ["milk", "cereals", "biscuits", "bread"] },
     { title: "Home & care", ids: ["cleaning", "personal-care", "baby-products", "household"] },
   ]
 
@@ -20,7 +20,7 @@ export function CategoriesPage() {
             <span className="font-semibold text-fc-earth">Aisles</span>
           </nav>
           <h1 className="display max-w-2xl text-fc-earth" style={{ fontSize: "clamp(2rem, 4vw, 3rem)" }}>
-            Twenty-two aisles, one shop.
+            Every aisle, one shop.
           </h1>
           <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-fc-smoke">
             From the butchery counter to the cleaning cupboard — browse the

@@ -74,7 +74,7 @@ export function CheckoutPage() {
   const { user } = useAuth()
   const { success, error: toastError } = useToast()
   const { createOrder, addresses, addAddress } = useOrders()
-  const { lines, subtotal, discount, itemCount, clearCart, applyCoupon, removeCoupon, couponCode } = useCart()
+  const { lines, subtotal, deliveryFee, discount, total, itemCount, clearCart, applyCoupon, removeCoupon, couponCode } = useCart()
 
   const [step, setStep] = React.useState<Step>("address")
   const [selectedAddress, setSelectedAddress] = React.useState(addresses[0]?.id || "")
@@ -87,7 +87,7 @@ export function CheckoutPage() {
   const [isProcessing, setIsProcessing] = React.useState(false)
   const [confirmedOrderNumber, setConfirmedOrderNumber] = React.useState<string | null>(null)
   const [newAddress, setNewAddress] = React.useState({
-    fullName: "", phone: "", line1: "", line2: "", city: "Lagos", state: "Lagos State", label: "Home",
+    fullName: "", phone: "", line1: "", line2: "",     city: "Owerri", state: "Imo State", label: "Home",
   })
 
   // Paystack redirect callback — only reports success after server verification.
@@ -269,14 +269,14 @@ export function CheckoutPage() {
         phone: newAddress.phone,
         line1: newAddress.line1,
         line2: newAddress.line2 || undefined,
-        city: newAddress.city || "Lagos",
-        state: newAddress.state || "Lagos State",
+        city: newAddress.city || "Owerri",
+        state: newAddress.state || "Imo State",
         label: newAddress.label || "Home",
         isDefault: addresses.length === 0,
       })
       setSelectedAddress(created.id)
       setNewAddressSheet(false)
-      setNewAddress({ fullName: "", phone: "", line1: "", line2: "", city: "Lagos", state: "Lagos State", label: "Home" })
+      setNewAddress({ fullName: "", phone: "", line1: "", line2: "", city: "Owerri", state: "Imo State", label: "Home" })
       success("Address saved", "Delivery address added to your profile.")
     } catch (err: any) {
       toastError("Address error", err.message || "Could not save the address.")
@@ -391,7 +391,7 @@ export function CheckoutPage() {
           )}
 
           {step === "delivery" && (
-            <Panel title="When should it arrive?" description="Lagos delivery windows, seven days a week.">
+            <Panel title="When should it arrive?" description="Owerri delivery windows, seven days a week.">
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {deliverySlots.map((slot) => (
                   <button
@@ -597,7 +597,7 @@ export function CheckoutPage() {
             </div>
             <div>
               <Label htmlFor="line1">Street address</Label>
-              <Input id="line1" value={newAddress.line1} onChange={(e) => setNewAddress({ ...newAddress, line1: e.target.value })} placeholder="Plot 12, Adeola Odeku Street" className="mt-1.5" />
+                              <Input id="line1" value={newAddress.line1} onChange={(e) => setNewAddress({ ...newAddress, line1: e.target.value })} placeholder="e.g. 14 Wetheral Road" className="mt-1.5" />
             </div>
             <div>
               <Label htmlFor="line2">Apartment / suite <span className="font-normal text-navy-400">(optional)</span></Label>
@@ -606,11 +606,11 @@ export function CheckoutPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="city">City / area</Label>
-                <Input id="city" value={newAddress.city} onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })} placeholder="Victoria Island" className="mt-1.5" />
+                <Input id="city" value={newAddress.city} onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })} placeholder="Owerri Municipal" className="mt-1.5" />
               </div>
               <div>
                 <Label htmlFor="state">State</Label>
-                <Input id="state" value={newAddress.state} onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })} placeholder="Lagos State" className="mt-1.5" />
+                <Input id="state" value={newAddress.state} onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })} placeholder="Imo State" className="mt-1.5" />
               </div>
             </div>
             <div className="flex gap-2 pt-2">

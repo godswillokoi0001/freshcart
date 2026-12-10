@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 import { Heart, Trash2 } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { EmptyState } from "@components/ui/EmptyState"
-import { ProductCard } from "@components/customer/ProductCard"
+import { ProductGrid } from "@components/customer/ProductCard"
 import { useWishlist } from "@context/WishlistContext"
 import { useAuth } from "@context/AuthContext"
 
@@ -65,10 +65,8 @@ export function WishlistPage() {
           secondaryAction={{ label: "See today's deals", href: "/deals" }}
         />
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+        <div className="mt-6">
+          <ProductGrid products={products} className="xl:grid-cols-5" />
         </div>
       )}
     </div>

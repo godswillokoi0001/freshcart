@@ -23,7 +23,7 @@ const tabs = [
 ] as const
 
 const emptyAddress = {
-  fullName: "", phone: "", line1: "", line2: "", city: "Lagos", state: "Lagos State", label: "Home",
+  fullName: "", phone: "", line1: "", line2: "", city: "Owerri", state: "Imo State", label: "Home",
 }
 
 export function AccountPage() {
@@ -282,7 +282,7 @@ export function AccountPage() {
                     </div>
                     <div>
                       <Label htmlFor="addr-line1">Street address</Label>
-                      <Input id="addr-line1" value={newAddr.line1} onChange={(e) => setNewAddr({ ...newAddr, line1: e.target.value })} placeholder="e.g. 14 Admiralty Way, Lekki Phase 1" className="mt-1.5" required />
+                      <Input id="addr-line1" value={newAddr.line1} onChange={(e) => setNewAddr({ ...newAddr, line1: e.target.value })} placeholder="e.g. 14 Wetheral Road, Owerri" className="mt-1.5" required />
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>

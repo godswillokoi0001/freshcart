@@ -67,7 +67,7 @@ export function RiderDashboardPage() {
                         <p className="text-[12px] font-bold text-fc-earth">#{d.orderNumber}</p>
                         <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-fc-smoke">
                           <MapPin className="h-3 w-3 shrink-0 text-navy-400" />
-                          {d.address?.line1 || "Lagos delivery"} · {d.address?.city}
+                          {d.address?.line1 || "Owerri delivery"} · {d.address?.city}
                         </p>
                       </div>
                       <OrderStatusBadge status={d.status} />
@@ -101,7 +101,7 @@ export function RiderDashboardPage() {
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-fc-leaf" />
                     <div className="min-w-0">
                       <p className="truncate text-[12px] font-semibold text-fc-earth">#{d.orderNumber}</p>
-                      <p className="text-[10px] text-fc-smoke">{d.address?.city || "Lagos"}</p>
+                      <p className="text-[10px] text-fc-smoke">{d.address?.city || "Owerri"}</p>
                     </div>
                   </div>
                   <span className="tnum shrink-0 text-[11px] font-semibold text-fc-earth">{formatNaira(d.deliveryFee || 1500)}</span>

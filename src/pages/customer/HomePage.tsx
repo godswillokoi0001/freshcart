@@ -1,236 +1,246 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
-import {
-  Truck,
-  ShieldCheck,
-  Percent,
-  ShoppingBag,
-} from "lucide-react"
+import { Link, useNavigate } from "react-router-dom"
+import { ShoppingBag, Truck, ShieldCheck, Clock, ArrowRight, Search, Leaf } from "lucide-react"
 import { ProductGrid } from "@components/customer/ProductCard"
-import { CategoryCard } from "@components/customer/CategoryCard"
 import { categories } from "@data/categories"
 import { dealProducts, featuredProducts } from "@data/products"
 import { discountPercent, formatNaira } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
 
-const deals = dealProducts.slice(0, 5)
+const WITHOUT_DRINKS = (p: { categoryName: string }) => p.categoryName !== "Beverages"
 
-/**
- * Hero — fc-earth background, Fraunces italic headline.
- *
- * The ONE animated moment: headline words stagger in on load via
- * CSS animation-delay on individual word spans. Nothing else
- * on this page moves.
- */
+const deals = dealProducts.filter(WITHOUT_DRINKS).slice(0, 4)
+const freshPicks = featuredProducts.filter(WITHOUT_DRINKS).slice(0, 8)
+
+const aisleIds = ["vegetables", "fruits", "rice", "meat", "milk", "bread", "eggs", "cooking-oil"]
+
+/* ── Hero ─────────────────────────────────────────────────────────
+   Big produce photography, short headline, three concrete promises.
+   One primary action. No floating glass panels.
+*/
 function Hero() {
-  // Split headline into words for the stagger animation
-  const line1 = ["Fresh", "Groceries,"]
-  const line2 = ["Straight", "from", "the", "Market."]
+  const navigate = useNavigate()
+  const [q, setQ] = React.useState("")
 
   return (
-    <section className="relative overflow-hidden" style={{ backgroundColor: "var(--color-fc-earth)" }}>
-      {/* Diagonal geometry — content-driven, not decorative blur orbs */}
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 w-1/2 hidden lg:block"
-        style={{ background: "linear-gradient(135deg, transparent 40%, #2D6A2F22 100%)" }}
-      />
-
-      <div className="container relative z-10 grid items-stretch gap-0 lg:grid-cols-12 lg:min-h-[540px]">
-        {/* Left — headline, copy, CTA */}
-        <div className="flex flex-col justify-center py-14 lg:col-span-7 lg:pr-12 lg:py-20">
-          {/* No ALL-CAPS eyebrow — the headline leads */}
-          <h1 className="font-display italic font-bold leading-[1.05] text-fc-cream"
-              style={{ fontSize: "clamp(2.5rem, 5vw, 3.5rem)" }}>
-            {[...line1, ...line2].map((word, i) => {
-              const isNewLine = i === line1.length
-              return (
-                <React.Fragment key={i}>
-                  {isNewLine && <br />}
-                  <span
-                    className="fc-hero-word"
-                    style={{ animationDelay: `${i * 60}ms` }}
-                  >
-                    {word}
-                    {i < line1.length + line2.length - 1 ? "\u00A0" : ""}
-                  </span>
-                </React.Fragment>
-              )
-            })}
-          </h1>
-
-          <p className="mt-5 max-w-md text-base leading-relaxed" style={{ color: "var(--color-fc-smoke-light)" }}>
-            Rice, palm oil, fresh tomatoes, Indomie, whole chicken, eggs —
-            packed at our Lagos warehouse and at your door the same day.
-          </p>
-
-          {/* Single primary CTA — no arrows, no secondary ghost duplicate */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              to="/shop"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-bold text-fc-earth transition-colors hover:bg-fc-amber active:scale-[0.98]"
-              style={{ backgroundColor: "var(--color-fc-amber)", borderRadius: 0 }}
+    <section className="bg-fc-chalk">
+      <div className="container py-6 lg:py-10">
+        <div className="grid overflow-hidden border border-fc-cream-200 bg-fc-earth lg:grid-cols-[1.05fr_1fr]">
+          {/* Copy side */}
+          <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-fc-amber">
+              <Leaf className="h-3.5 w-3.5" /> FreshCart · Owerri
+            </p>
+            <h1
+              className="mt-4 font-display font-bold italic leading-[1.02] text-fc-cream"
+              style={{ fontSize: "clamp(2.2rem, 4vw, 3.4rem)" }}
             >
-              <ShoppingBag className="h-4 w-4" />
-              Shop the Supermarket
-            </Link>
-            <Link
-              to="/deals"
-              className="text-sm font-semibold underline underline-offset-4 transition-colors hover:text-fc-amber"
-              style={{ color: "var(--color-fc-smoke-light)" }}
+              Your supermarket,
+              <br />
+              at your door today.
+            </h1>
+            <p className="mt-4 max-w-md text-[14px] leading-relaxed text-fc-cream/65">
+              Rice, beans, tomatoes, fresh chicken, bread, milk and home
+              essentials. Sorted at our Owerri store, delivered the same day.
+            </p>
+
+            {/* Search straight into the shop */}
+            <form
+              className="mt-6 flex max-w-md bg-white p-1"
+              onSubmit={(e) => {
+                e.preventDefault()
+                navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : "/shop")
+              }}
             >
-              Today's deals
-            </Link>
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search rice, tomatoes…"
+                  aria-label="Search groceries"
+                  className="h-11 w-full bg-transparent pl-9 pr-2 text-[13px] text-fc-earth outline-none placeholder:text-navy-400"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-11 shrink-0 bg-fc-amber px-5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth transition-colors hover:bg-fc-cream"
+              >
+                Search
+              </button>
+            </form>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-fc-cream/60">
+              <Link to="/shop" className="inline-flex items-center gap-1.5 text-fc-cream hover:text-fc-amber">
+                Shop all groceries <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <span className="hidden h-3 w-px bg-fc-cream/15 sm:block" />
+              <Link to="/deals" className="hover:text-fc-amber">Today's deals</Link>
+            </div>
           </div>
 
-          {/* Stats — plain numbers, no icon decoration */}
-          <div className="mt-10 grid grid-cols-3 gap-6 border-t pt-8"
-               style={{ borderColor: "rgba(247,242,232,0.12)" }}>
-            <div>
-              <p className="text-2xl font-bold text-fc-cream sm:text-3xl">5,000+</p>
-              <p className="mt-1 text-xs" style={{ color: "var(--color-fc-smoke-light)" }}>
-                Products in stock
-              </p>
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-fc-cream sm:text-3xl">Same day</p>
-              <p className="mt-1 text-xs" style={{ color: "var(--color-fc-smoke-light)" }}>
-                Dispatch across Lagos
-              </p>
-            </div>
-            <div>
-              <p className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--color-fc-amber)" }}>
-                100%
-              </p>
-              <p className="mt-1 text-xs" style={{ color: "var(--color-fc-smoke-light)" }}>
-                Freshness guarantee
-              </p>
+          {/* Photography side — leads on mobile so the shop is visible at once */}
+          <div className="relative order-first min-h-[240px] sm:min-h-[300px] lg:order-none lg:min-h-[480px]">
+            <img
+              src="/hero-aisle.jpg"
+              alt="Fresh produce, fruit and groceries at the FreshCart supermarket"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-earth/55 via-transparent to-transparent lg:bg-gradient-to-r" />
+
+            {/* Real shelf labels, not decoration */}
+            <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+              <div className="bg-fc-cream/95 px-3.5 py-2.5 backdrop-blur-sm">
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-fc-smoke">Farm fresh</p>
+                <p className="mt-0.5 text-[13px] font-bold text-fc-earth">Tomatoes · ₦3,500 /kg</p>
+              </div>
+              <div className="hidden bg-fc-amber px-3.5 py-2.5 sm:block">
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-fc-earth/60">Bakery</p>
+                <p className="mt-0.5 text-[13px] font-bold text-fc-earth">Bread · ₦1,800</p>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Right — stacked product photography, no glass card */}
-        <div className="hidden lg:flex lg:col-span-5 items-stretch">
-          <div className="relative w-full overflow-hidden" style={{ clipPath: "polygon(8% 0, 100% 0, 100% 100%, 0 100%)" }}>
-            <img
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80"
-              alt="Fresh produce supermarket aisle"
-              className="h-full w-full object-cover"
-            />
-            {/* Bottom overlay — restrained, content-only */}
-            <div className="absolute inset-x-0 bottom-0 p-6"
-                 style={{ background: "linear-gradient(to top, rgba(26,18,8,0.85) 0%, transparent 100%)" }}>
-              <p className="text-xs font-semibold text-fc-cream/60 uppercase tracking-wide mb-1">
-                Farm-checked daily
-              </p>
-              <p className="text-sm font-bold text-fc-cream">
-                Quality you can see before it ships.
-              </p>
+        {/* Service strip */}
+        <div className="grid gap-px border-x border-b border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3">
+          {[
+            { icon: Truck, title: "Same-day delivery", copy: "Across Owerri, Mon–Sat" },
+            { icon: Clock, title: "Order before 2 PM", copy: "For dispatch today" },
+            { icon: ShieldCheck, title: "Freshness guarantee", copy: "Replaced or refunded" },
+          ].map((item) => (
+            <div key={item.title} className="flex items-center gap-3 bg-fc-chalk px-5 py-3.5">
+              <item.icon className="h-4 w-4 shrink-0 text-fc-leaf" strokeWidth={1.7} />
+              <div>
+                <p className="text-[12px] font-bold text-fc-earth">{item.title}</p>
+                <p className="text-[10px] text-fc-smoke">{item.copy}</p>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-/**
- * Trust bar — fc-market strip. Copy only. No icons. No cards.
- * The claims are concrete and specific, not vague value-prop speak.
- */
-function TrustBar() {
-  const claims = [
-    "Packed and dispatched same day, Mon–Sat",
-    "Hand-sorted produce or your money back",
-    "Pay on delivery available across Lagos",
-  ]
+/* ── Aisles ───────────────────────────────────────────────────────
+   Photo tiles with the aisle name laid over the image.
+*/
+function AisleRail() {
+  const aisles = aisleIds
+    .map((id) => categories.find((c) => c.id === id))
+    .filter(Boolean) as typeof categories
 
   return (
-    <div style={{ backgroundColor: "var(--color-fc-market)" }}>
-      <div className="container py-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/25">
-          {claims.map((claim) => (
-            <p key={claim} className="text-center text-sm font-semibold text-white sm:px-4">
-              {claim}
-            </p>
+    <section className="border-y border-fc-cream-200 bg-fc-cream">
+      <div className="container py-10 lg:py-12">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Shop by aisle</p>
+            <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-fc-earth sm:text-[30px]">
+              Everything for the kitchen
+            </h2>
+          </div>
+          <Link to="/categories" className="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth">
+            All aisles
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+          {aisles.map((c) => (
+            <Link key={c.id} to={`/categories/${c.slug}`} className="group relative overflow-hidden bg-fc-earth">
+              <img
+                src={c.imageUrl}
+                alt={c.name}
+                loading="lazy"
+                className="aspect-[4/5] w-full object-cover opacity-95 transition-transform duration-500 group-hover:scale-[1.06]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-fc-earth/85 via-fc-earth/10 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-3">
+                <p className="text-[12px] font-bold leading-tight text-fc-cream">{c.name}</p>
+                <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-fc-cream/55">
+                  {c.productCount} items
+                </p>
+              </div>
+            </Link>
           ))}
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
-/**
- * DealStrip — fc-cream background, Fraunces section heading.
- * Cards: sharp corners, leaf border on hover only, no lift.
- */
+/* ── Fresh picks ────────────────────────────────────────────────── */
+function FreshPicks() {
+  return (
+    <section className="bg-fc-chalk">
+      <div className="container py-10 lg:py-14">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">On the shelf</p>
+            <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-fc-earth sm:text-[30px]">
+              Fresh picks this week
+            </h2>
+            <p className="mt-1.5 text-[13px] text-fc-smoke">Everyday groceries, stocked and ready today.</p>
+          </div>
+          <Link to="/shop" className="hidden shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth sm:block">
+            Shop all
+          </Link>
+        </div>
+
+        <ProductGrid products={freshPicks} />
+
+        <Link to="/shop" className="mt-6 flex h-11 w-full items-center justify-center border border-fc-earth text-[11px] font-bold uppercase tracking-[0.1em] text-fc-earth sm:hidden">
+          Shop all groceries
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+/* ── Deals ──────────────────────────────────────────────────────── */
 function DealStrip() {
   return (
-    <section style={{ backgroundColor: "var(--color-fc-cream)" }}>
-      <div className="container py-12">
-        {/* Section heading — Fraunces, direct copy */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <section className="border-y border-fc-cream-200 bg-fc-cream">
+      <div className="container py-10 lg:py-12">
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <h2 className="font-display italic font-bold text-fc-earth"
-                style={{ fontSize: "clamp(1.75rem, 3vw, 2.25rem)", lineHeight: 1.1 }}>
+            <p className="eyebrow text-fc-market">Price cuts</p>
+            <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-fc-earth sm:text-[30px]">
               Today's best prices
             </h2>
-            <p className="mt-2 text-sm text-fc-smoke">
-              Staple groceries at below-market rates — stock sells fast.
-            </p>
           </div>
-          <Link
-            to="/deals"
-            className="shrink-0 text-sm font-semibold text-fc-leaf underline underline-offset-4 hover:text-fc-leaf-700 transition-colors"
-          >
+          <Link to="/deals" className="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-earth underline decoration-navy-300 underline-offset-4 hover:decoration-fc-earth">
             See all deals
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-px bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {deals.map((p) => {
             const discount = discountPercent(p.price, p.compareAtPrice)
             return (
-              <Link
-                key={p.id}
-                to={`/products/${p.slug}`}
-                className="group relative flex flex-col overflow-hidden bg-white border-0 transition-colors hover:border-fc-leaf"
-                style={{ borderRadius: 0 }}
-              >
-                <div className="relative aspect-square w-full overflow-hidden bg-fc-chalk">
+              <Link key={p.id} to={`/products/${p.slug}`} className="group flex flex-col border border-fc-cream-200 bg-white transition-colors hover:border-fc-earth/25">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#F6F1E7]">
                   <ProductImage
                     productName={p.name}
                     categoryName={p.categoryName}
                     imageUrl={p.imageUrl}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     size="md"
                   />
                   {discount && (
-                    <span
-                      className="absolute left-0 top-3 bg-fc-market px-2.5 py-0.5 text-[11px] font-bold text-white"
-                      style={{ borderRadius: 0 }}
-                    >
-                      {discount}% OFF
+                    <span className="absolute left-3 top-3 bg-fc-market px-2 py-1 text-[10px] font-bold text-white">
+                      −{discount}%
                     </span>
                   )}
                 </div>
-
-                <div className="flex flex-1 flex-col p-3">
-                  <span className="text-xs font-semibold text-fc-leaf line-clamp-1">
-                    {p.brand}
-                  </span>
-                  <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-fc-earth group-hover:text-fc-market transition-colors">
-                    {p.name}
-                  </p>
-                  <span className="text-xs text-fc-smoke mt-0.5">{p.unit}</span>
-
-                  <div className="mt-auto pt-2 flex items-baseline gap-2">
-                    <span className="text-base font-bold text-fc-earth">
-                      {formatNaira(p.price)}
-                    </span>
+                <div className="flex flex-1 flex-col p-3.5">
+                  <span className="line-clamp-1 text-[10px] font-bold uppercase tracking-[0.1em] text-fc-leaf">{p.brand}</span>
+                  <p className="mt-1 line-clamp-2 text-[13px] font-semibold text-fc-earth group-hover:text-fc-market">{p.name}</p>
+                  <div className="mt-auto flex items-baseline gap-2 pt-3">
+                    <span className="tnum text-[16px] font-bold text-fc-earth">{formatNaira(p.price)}</span>
                     {p.compareAtPrice && (
-                      <span className="text-xs text-fc-smoke line-through">
-                        {formatNaira(p.compareAtPrice)}
-                      </span>
+                      <span className="tnum text-[11px] text-fc-smoke line-through">{formatNaira(p.compareAtPrice)}</span>
                     )}
                   </div>
                 </div>
@@ -243,129 +253,32 @@ function DealStrip() {
   )
 }
 
-/**
- * CategoryGrid — fc-chalk background, rectangular tiles (not circles).
- * Horizontal scroll on mobile so aisles feel like a market row.
- */
-function CategoryGrid() {
-  return (
-    <section style={{ backgroundColor: "var(--color-fc-chalk)" }} className="border-y border-fc-cream-200">
-      <div className="container py-12">
-        <div className="mb-7 flex items-end justify-between">
-          <div>
-            <h2 className="font-display italic font-bold text-fc-earth"
-                style={{ fontSize: "clamp(1.75rem, 3vw, 2.25rem)", lineHeight: 1.1 }}>
-              Shop by aisle
-            </h2>
-            <p className="mt-2 text-sm text-fc-smoke">
-              Fresh farm, dry pantry, butchery, dairy and home.
-            </p>
-          </div>
-          <Link
-            to="/categories"
-            className="hidden sm:block shrink-0 text-sm font-semibold text-fc-leaf underline underline-offset-4 hover:text-fc-leaf-700 transition-colors"
-          >
-            All 22 aisles
-          </Link>
-        </div>
-
-        {/* Grid — rectangular tiles, no circles */}
-        <div className="grid grid-cols-2 gap-px bg-fc-cream-200 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
-          {categories.slice(0, 16).map((c) => (
-            <CategoryCard key={c.id} category={c} />
-          ))}
-        </div>
-
-        <Link
-          to="/categories"
-          className="mt-5 block text-center text-sm font-semibold text-fc-leaf underline underline-offset-4 hover:text-fc-leaf-700 sm:hidden"
-        >
-          All 22 aisles
-        </Link>
-      </div>
-    </section>
-  )
-}
-
-/**
- * Promo band — fc-leaf background, Fraunces headline.
- * Coupon code looks like a torn paper ticket: fc-amber bg, slight rotation.
- * The one deliberately decorative element — restrained to this single component.
- */
+/* ── Promo ──────────────────────────────────────────────────────── */
 function PromoBand() {
   return (
-    <section style={{ backgroundColor: "var(--color-fc-leaf)" }}>
-      <div className="container py-14">
-        <div className="flex flex-col items-start gap-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-lg">
-            <h2
-              className="font-display italic font-bold text-fc-cream"
-              style={{ fontSize: "clamp(2rem, 3.5vw, 2.75rem)", lineHeight: 1.05 }}
-            >
-              ₦500 off your first grocery run.
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed" style={{ color: "rgba(247,242,232,0.75)" }}>
-              Stock your kitchen with fresh Nigerian staples. Works on orders above ₦5,000.
-              Free delivery on orders over ₦50,000.
-            </p>
-            <Link
-              to="/shop"
-              className="mt-6 inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-fc-leaf transition-colors hover:bg-fc-amber"
-              style={{ backgroundColor: "var(--color-fc-cream)", borderRadius: 0 }}
-            >
-              Start shopping
-            </Link>
-          </div>
-
-          {/* Coupon ticket — the one deliberate decorative flourish */}
-          <div className="fc-ticket shrink-0">
-            <div
-              className="border-2 border-dashed border-fc-leaf-700 px-8 py-5 text-center shadow-md"
-              style={{ backgroundColor: "var(--color-fc-amber)", borderRadius: 0 }}
-            >
-              <p className="text-xs font-semibold text-fc-earth/60 uppercase tracking-widest mb-1">
-                Promo code
-              </p>
-              <p className="text-3xl font-bold tracking-tight text-fc-earth font-display italic">
-                FRESH500
-              </p>
-              <p className="mt-1 text-xs text-fc-earth/70">
-                New customers · Min. order ₦5,000
-              </p>
+    <section className="bg-fc-leaf">
+      <div className="container grid gap-8 py-12 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:py-14">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-fc-cream/55">First shop offer</p>
+          <h2 className="mt-3 font-display italic font-bold text-fc-cream" style={{ fontSize: "clamp(1.9rem, 3.2vw, 2.6rem)", lineHeight: 1.06 }}>
+            ₦500 off your first grocery run.
+          </h2>
+          <p className="mt-3 max-w-md text-[13px] leading-relaxed text-fc-cream/70">
+            Stock the kitchen with fresh Nigerian staples. Works on orders above ₦5,000.
+          </p>
+          <Link to="/shop" className="mt-6 inline-flex items-center gap-2 bg-fc-cream px-6 py-3 text-[12px] font-bold uppercase tracking-[0.08em] text-fc-leaf transition-colors hover:bg-fc-amber">
+            Start shopping <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="justify-self-start lg:justify-self-end">
+          <div className="fc-ticket inline-block">
+            <div className="border-2 border-dashed border-fc-leaf-700 bg-fc-amber px-8 py-5 text-center">
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-fc-earth/60">Promo code</p>
+              <p className="font-display text-3xl font-bold italic text-fc-earth">FRESH500</p>
+              <p className="mt-1 text-[11px] text-fc-earth/70">New customers · Min. order ₦5,000</p>
             </div>
           </div>
         </div>
-      </div>
-    </section>
-  )
-}
-
-/**
- * Popular strip — fc-chalk background, same sharp card system.
- */
-function PopularStrip() {
-  return (
-    <section style={{ backgroundColor: "var(--color-fc-chalk)" }}>
-      <div className="container py-12">
-        <div className="mb-7 flex items-end justify-between">
-          <div>
-            <h2 className="font-display italic font-bold text-fc-earth"
-                style={{ fontSize: "clamp(1.75rem, 3vw, 2.25rem)", lineHeight: 1.1 }}>
-              Popular in Lagos this week
-            </h2>
-            <p className="mt-2 text-sm text-fc-smoke">
-              Most ordered by local households — ordered and delivered same day.
-            </p>
-          </div>
-          <Link
-            to="/shop"
-            className="hidden sm:block shrink-0 text-sm font-semibold text-fc-leaf underline underline-offset-4 hover:text-fc-leaf-700 transition-colors"
-          >
-            Full supermarket
-          </Link>
-        </div>
-
-        <ProductGrid products={featuredProducts.slice(0, 10)} />
       </div>
     </section>
   )
@@ -375,11 +288,10 @@ export function HomePage() {
   return (
     <div>
       <Hero />
-      <TrustBar />
+      <AisleRail />
+      <FreshPicks />
       <DealStrip />
-      <CategoryGrid />
       <PromoBand />
-      <PopularStrip />
     </div>
   )
 }

@@ -4,13 +4,23 @@ import { Button } from "@components/ui/Button"
 import { EmptyState } from "@components/ui/EmptyState"
 import { CartItemRow } from "@components/customer/CartItemRow"
 import { CheckoutSummary } from "@components/customer/CheckoutSummary"
-import { ProductCard } from "@components/customer/ProductCard"
+import { ProductGrid } from "@components/customer/ProductCard"
 import { useCart, FREE_DELIVERY_THRESHOLD } from "@context/CartContext"
 import { useApi } from "@services/api"
+import * as React from "react"
 
 export function CartPage() {
   const { lines, subtotal, deliveryFee, discount, total, couponCode, applyCoupon, removeCoupon, clearCart } = useCart()
   const navigate = useNavigate()
+  const { productApi } = useApi()
+  const [suggestions, setSuggestions] = React.useState<any[]>([])
+
+  React.useEffect(() => {
+    productApi
+      .list({ featured: true, limit: 5 })
+      .then((res) => setSuggestions((res.products || []).filter((p: any) => p.categoryName !== "Beverages").slice(0, 4)))
+      .catch((err) => console.warn("Cart suggestions failed:", err))
+  }, [productApi])
 
   if (lines.length === 0) {
     return (
@@ -25,11 +35,7 @@ export function CartPage() {
         />
         <section className="mt-10 border-t border-fc-cream-200 pt-8">
           <h2 className="mb-4 text-[13px] font-bold uppercase tracking-[0.12em] text-fc-smoke">Popular this week</h2>
-          <div className="grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
-            {products.filter((p) => p.isFeatured).slice(0, 5).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <ProductGrid products={suggestions} />
         </section>
       </div>
     )

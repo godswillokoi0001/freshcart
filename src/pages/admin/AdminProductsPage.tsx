@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useToast } from "@context/ToastContext"
-import { Search, Plus, Edit, Trash2 } from "lucide-react"
+import { Search, Plus, Edit, Trash2, Loader2 } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/ui/Select"
 import { Input } from "@components/ui/Input"
@@ -22,8 +22,13 @@ const blank: Draft = {
 }
 
 export function AdminProductsPage() {
-  const { success } = useToast()
-  const [list, setList] = React.useState(seedProducts)
+  const { success, error } = useToast()
+  const { productApi, categoryApi, brandApi } = useApi()
+  const [list, setList] = React.useState<any[]>([])
+  const [categories, setCategories] = React.useState<any[]>([])
+  const [brands, setBrands] = React.useState<any[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [saving, setSaving] = React.useState(false)
   const [search, setSearch] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<"all" | "ACTIVE" | "ARCHIVED">("all")
   const [categoryFilter, setCategoryFilter] = React.useState("all")
@@ -31,78 +36,107 @@ export function AdminProductsPage() {
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [form, setForm] = React.useState<Draft>(blank)
 
+  const load = React.useCallback(async () => {
+    try {
+      const [prodRes, catRes, brandRes] = await Promise.all([
+        productApi.list({ status: "ALL", limit: 200 }),
+        categoryApi.list(),
+        brandApi.list(),
+      ])
+      setList(prodRes.products || [])
+      setCategories(catRes || [])
+      setBrands(brandRes || [])
+    } catch (err) {
+      console.warn("Admin products fetch failed:", err)
+    } finally {
+      setLoading(false)
+    }
+  }, [productApi, categoryApi, brandApi])
+
+  React.useEffect(() => { load() }, [load])
+
   const filtered = React.useMemo(() => {
     let next = [...list]
     if (search) {
       const q = search.toLowerCase()
-      next = next.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+      next = next.filter((p) => p.name.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q))
     }
     if (statusFilter !== "all") next = next.filter((p) => p.status === statusFilter)
     if (categoryFilter !== "all") next = next.filter((p) => p.categoryId === categoryFilter)
     return next.sort((a, b) => a.name.localeCompare(b.name))
   }, [list, search, statusFilter, categoryFilter])
 
-  const openCreate = () => { setEditingId(null); setForm(blank); setDialogOpen(true) }
+  const openCreate = () => {
+    setEditingId(null)
+    setForm({ ...blank, categoryId: categories[0]?.id || "", brand: brands[0]?.name || "" })
+    setDialogOpen(true)
+  }
 
-  const openEdit = (p: typeof seedProducts[0]) => {
+  const openEdit = (p: any) => {
     setEditingId(p.id)
     setForm({
       name: p.name, categoryId: p.categoryId, brand: p.brand, price: p.price,
       compareAtPrice: p.compareAtPrice || 0, sku: p.sku, stock: p.stock,
-      unit: p.unit, description: p.description, status: p.status,
+      unit: p.unit, description: p.description || "", status: p.status,
     })
     setDialogOpen(true)
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (editingId) {
-      setList((prev) => prev.map((p) => p.id === editingId
-        ? {
-            ...p,
-            name: form.name, categoryId: form.categoryId, brand: form.brand,
-            categoryName: categories.find((c) => c.id === form.categoryId)?.name ?? p.categoryName,
-            price: form.price, compareAtPrice: form.compareAtPrice || undefined,
-            sku: form.sku, stock: form.stock, unit: form.unit, description: form.description,
-            status: form.status,
-            stockStatus: form.stock === 0 ? "OUT_OF_STOCK" : form.stock <= 10 ? "LOW_STOCK" : "IN_STOCK",
-          }
-        : p))
-      success("Product updated", `"${form.name}" has been saved.`)
-    } else {
-      const category = categories.find((c) => c.id === form.categoryId)
-      const created = {
-        ...seedProducts[0],
-        id: `p-local-${Date.now()}`,
-        slug: form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
-        name: form.name,
-        categoryId: form.categoryId || categories[0].id,
-        categoryName: category?.name ?? categories[0].name,
-        brand: form.brand || "FreshCart",
-        price: form.price,
-        compareAtPrice: form.compareAtPrice || undefined,
-        sku: form.sku || `FC-${Date.now().toString().slice(-6)}`,
-        stock: form.stock,
-        unit: form.unit || "each",
-        description: form.description,
-        status: form.status,
-        stockStatus: form.stock === 0 ? "OUT_OF_STOCK" : form.stock <= 10 ? "LOW_STOCK" : "IN_STOCK",
-        imageUrl: "",
-        images: [],
-        rating: 0,
-        reviewCount: 0,
-      } as typeof seedProducts[0]
-      setList((prev) => [created, ...prev])
-      success("Product created", `"${form.name}" is now in the catalogue.`)
+    const category = categories.find((c) => c.id === form.categoryId)
+    setSaving(true)
+    try {
+      if (editingId) {
+        await productApi.update(editingId, {
+          name: form.name,
+          categoryId: form.categoryId,
+          categoryName: category?.name,
+          brand: form.brand,
+          price: form.price,
+          compareAtPrice: form.compareAtPrice || null,
+          sku: form.sku,
+          stock: form.stock,
+          unit: form.unit,
+          description: form.description,
+          status: form.status,
+        })
+        success("Product updated", `"${form.name}" has been saved.`)
+      } else {
+        await productApi.create({
+          name: form.name,
+          categoryId: form.categoryId,
+          categoryName: category?.name || "",
+          brand: form.brand,
+          price: form.price,
+          compareAtPrice: form.compareAtPrice || undefined,
+          sku: form.sku || `FC-${Date.now().toString().slice(-6)}`,
+          stock: form.stock,
+          unit: form.unit || "each",
+          description: form.description,
+          imageUrl: category?.imageUrl || "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80",
+        })
+        success("Product created", `"${form.name}" is now in the catalogue.`)
+      }
+      setDialogOpen(false)
+      setEditingId(null)
+      await load()
+    } catch (err: any) {
+      error("Could not save", err.message || "The product was not saved.")
+    } finally {
+      setSaving(false)
     }
-    setDialogOpen(false)
-    setEditingId(null)
   }
 
-  const archive = (p: typeof seedProducts[0]) => {
+  const archive = async (p: any) => {
     if (!confirm(`Archive "${p.name}"? It will stop appearing in the storefront.`)) return
-    setList((prev) => prev.map((x) => (x.id === p.id ? { ...x, status: "ARCHIVED" } : x)))
-    success("Product archived", `"${p.name}" was moved out of the active catalogue.`)
+    try {
+      await productApi.delete(p.id)
+      success("Product archived", `"${p.name}" was moved out of the active catalogue.`)
+      await load()
+    } catch (err: any) {
+      error("Could not archive", err.message || "Please try again.")
+    }
   }
 
   return (
@@ -200,7 +234,12 @@ export function AdminProductsPage() {
               ))}
             </tbody>
           </table>
-          {filtered.length === 0 && (
+          {loading && (
+            <p className="flex items-center justify-center gap-2 py-10 text-[12px] text-fc-smoke">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading products…
+            </p>
+          )}
+          {!loading && filtered.length === 0 && (
             <p className="py-10 text-center text-[12px] text-fc-smoke">No products match these filters.</p>
           )}
         </div>
@@ -251,7 +290,7 @@ export function AdminProductsPage() {
               </Select>
             </div>
             <DialogFooter>
-              <Button type="submit">Save product</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save product"}</Button>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
             </DialogFooter>
           </form>

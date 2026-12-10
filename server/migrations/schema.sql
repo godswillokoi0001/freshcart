@@ -189,8 +189,8 @@ CREATE TABLE IF NOT EXISTS addresses (
   phone TEXT NOT NULL,
   line1 TEXT NOT NULL,
   line2 TEXT,
-  city TEXT NOT NULL DEFAULT 'Lagos',
-  state TEXT NOT NULL DEFAULT 'Lagos State',
+  city TEXT NOT NULL DEFAULT 'Owerri',
+  state TEXT NOT NULL DEFAULT 'Imo State',
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

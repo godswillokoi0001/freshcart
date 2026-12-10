@@ -34,7 +34,7 @@ function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const { itemCount } = useCart()
-  const { user, signIn, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const { count: wishlistCount } = useWishlist()
   const { success } = useToast()
 
@@ -52,7 +52,7 @@ function Header() {
         <div className="container flex h-9 items-center justify-center gap-2 text-[11px] font-medium tracking-[0.02em]">
           <span className="hidden h-1 w-1 rounded-full bg-fc-amber sm:block" />
           <span className="truncate">
-            Free delivery on orders over <span className="font-bold">₦50,000</span> — order before 2 PM for same-day dispatch
+            Free delivery on orders over <span className="font-bold">₦100,000</span> — order before 2 PM for same-day dispatch in Owerri
           </span>
         </div>
       </div>
@@ -226,20 +226,8 @@ function Header() {
                         <UserRound className="mr-2.5 h-3.5 w-3.5" /> Create account
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-[0.12em] text-navy-400">
-                        Team portals
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => signIn("staff")}>
-                        <ClipboardList className="mr-2.5 h-3.5 w-3.5" /> Staff portal
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("rider")}>
-                        <Home className="mr-2.5 h-3.5 w-3.5" /> Rider app
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("admin")}>
-                        <LayoutDashboard className="mr-2.5 h-3.5 w-3.5" /> Admin dashboard
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => signIn("super-admin")}>
-                        <Tags className="mr-2.5 h-3.5 w-3.5" /> Super admin
+                      <DropdownMenuItem onClick={() => navigate("/sign-in")}>
+                        <ClipboardList className="mr-2.5 h-3.5 w-3.5" /> Team sign in
                       </DropdownMenuItem>
                     </>
                   )}
@@ -341,12 +329,12 @@ function Footer() {
           <div className="lg:col-span-5">
             <Logo dark />
             <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-fc-cream/60">
-              A Lagos supermarket built around one idea: the food you cook with
+              An Owerri supermarket built around one idea: the food you cook with
               should be as good as the meal you make. Sorted daily, packed with care,
               delivered the same day.
             </p>
             <div className="mt-6 flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.1em] text-fc-cream/40">
-              <span>Lagos</span>
+              <span>Owerri</span>
               <span className="h-3 w-px bg-fc-cream/15" />
               <span>Mon–Sat</span>
               <span className="h-3 w-px bg-fc-cream/15" />
@@ -380,7 +368,7 @@ function Footer() {
             © 2026 FreshCart Supermarket Ltd. All rights reserved.
           </p>
           <p className="text-[11px] text-fc-cream/35">
-            Prices in Nigerian Naira · Delivery across Lagos State
+            Prices in Nigerian Naira · Delivery across Owerri, Imo State
           </p>
         </div>
       </div>

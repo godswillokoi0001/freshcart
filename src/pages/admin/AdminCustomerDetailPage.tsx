@@ -1,38 +1,146 @@
-import { Link, useParams } from "react-router-dom"
-import { ChevronLeft, MapPin, Mail, Phone, Package, CreditCard, ChevronRight, AlertCircle } from "lucide-react"
+import * as React from "react"
+import { Link, useParams, useNavigate } from "react-router-dom"
+import { ChevronLeft, Package, Loader2 } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Badge } from "@components/ui/Badge"
-import { customers, adminOrders } from "@data/admin"
+import { useOrders } from "@context/OrdersContext"
+import { useApi } from "@services/api"
 import { formatNaira, formatDate } from "@lib/format"
-import { cn } from "@lib/utils"
+import { OrderStatusBadge } from "@components/shared/StatusBadges"
 
 export function AdminCustomerDetailPage() {
   const { id } = useParams()
-  const customer = customers.find(c => c.id === id)
-  const orders = adminOrders.filter(o => o.customerId === id).slice(0, 10)
+  const navigate = useNavigate()
+  const { adminApi } = useApi()
+  const { orders: allOrders } = useOrders()
+  const [customer, setCustomer] = React.useState<any>(null)
+  const [loading, setLoading] = React.useState(true)
 
-  if (!customer) return <div className="py-16 text-center"><h1 className="text-xl font-bold text-navy-900">Customer not found</h1><Button variant="outline" className="mt-4" onClick={() => window.history.back()}><ChevronLeft className="h-4 w-4" /> Back</Button></div>
+  React.useEffect(() => {
+    let cancelled = false
+    adminApi
+      .getCustomers()
+      .then((rows) => {
+        if (!cancelled) setCustomer((rows || []).find((c) => c.id === id) || null)
+      })
+      .catch((err) => console.warn("Customer detail fetch failed:", err))
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [adminApi, id])
+
+  const orders = allOrders.filter((o) => o.customerId === id || o.customerName === customer?.name).slice(0, 10)
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-20 text-[12px] text-fc-smoke">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading customer…
+      </div>
+    )
+  }
+
+  if (!customer) {
+    return (
+      <div className="py-16 text-center">
+        <h1 className="text-[18px] font-bold text-fc-earth">Customer not found</h1>
+        <p className="mt-1 text-[12px] text-fc-smoke">This account may have been removed.</p>
+        <Button variant="outline" className="mt-4" onClick={() => navigate("/admin/customers")}>
+          <ChevronLeft className="h-4 w-4" /> Back to customers
+        </Button>
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={() => window.history.back()}><ChevronLeft className="h-5 w-5" /></Button><div><h1 className="text-xl font-bold text-navy-900">{customer.name}</h1><p className="text-sm text-navy-500">{customer.email} · {customer.phone}</p></div><div className="ml-auto"><Badge variant={customer.status === "ACTIVE" ? "success" : customer.status === "SUSPENDED" ? "destructive" : "default"}>{customer.status}</Badge></div></div>
-
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-6">
-          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Recent Orders</h2>
-            <div className="mt-4 space-y-3">
-              {orders.length === 0 ? <p className="text-center text-navy-500">No orders yet</p> : orders.map(o => (
-                <Link key={o.id} to={`/admin/orders/${o.id}`} className="block p-3 rounded-[2px] border border-navy-100 hover:bg-navy-50">
-                  <div className="flex items-center justify-between"><div className="flex items-center gap-3"><Package className="h-4 w-4 text-navy-400" /><div><p className="font-medium text-navy-900">{o.orderNumber}</p><p className="text-sm text-navy-500">{formatDate(o.createdAt)} · {o.items.length} items</p></div></div><span className="font-semibold text-navy-900">{formatNaira(o.total)}</span></div></Link>
-              ))}
-            </div>
-          </section>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/admin/customers")} aria-label="Back">
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <div className="min-w-0">
+          <h1 className="truncate text-[20px] font-bold tracking-tight text-fc-earth">{customer.name}</h1>
+          <p className="text-[12px] text-fc-smoke">{customer.email}{customer.phone ? ` · ${customer.phone}` : ""}</p>
         </div>
+        <div className="ml-auto">
+          <Badge variant={customer.status === "ACTIVE" ? "success" : customer.status === "SUSPENDED" ? "destructive" : "default"}>
+            {(customer.status || "ACTIVE").toLowerCase()}
+          </Badge>
+        </div>
+      </div>
 
-        <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Profile</h2><dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between"><dt className="text-navy-500">Name</dt><dd className="font-medium text-navy-900">{customer.name}</dd></div><div className="flex justify-between"><dt className="text-navy-500">Email</dt><dd className="font-medium text-navy-900">{customer.email}</dd></div><div className="flex justify-between"><dt className="text-navy-500">Phone</dt><dd className="font-medium text-navy-900">{customer.phone}</dd></div><div className="flex justify-between"><dt className="text-navy-500">Status</dt><dd><Badge variant={customer.status === "ACTIVE" ? "success" : customer.status === "SUSPENDED" ? "destructive" : "default"}>{customer.status}</Badge></dd></div><div className="flex justify-between"><dt className="text-navy-500">Joined</dt><dd className="font-medium text-navy-900">{formatDate(customer.joinedAt)}</dd></div><div className="flex justify-between"><dt className="text-navy-500">Last Order</dt><dd className="font-medium text-navy-900">{customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "Never"}</dd></div></dl></section>
+      <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+        <section className="border border-fc-cream-200 bg-white">
+          <div className="border-b border-fc-cream-200 px-4 py-3.5 sm:px-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Recent orders</h2>
+            <p className="mt-0.5 text-[10px] text-fc-smoke">Newest first</p>
+          </div>
+          {orders.length === 0 ? (
+            <p className="px-4 py-10 text-center text-[12px] text-fc-smoke">No orders recorded for this customer.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table min-w-[520px]">
+                <thead>
+                  <tr>
+                    <th className="pl-4 sm:pl-5">Order</th>
+                    <th>Placed</th>
+                    <th>Status</th>
+                    <th className="pr-4 text-right sm:pr-5">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <tr key={o.id}>
+                      <td className="pl-4 sm:pl-5">
+                        <Link to={`/staff/orders/${o.id}`} className="inline-flex items-center gap-2 font-semibold text-fc-earth hover:text-fc-market">
+                          <Package className="h-3.5 w-3.5 text-navy-400" /> #{o.orderNumber}
+                        </Link>
+                      </td>
+                      <td className="whitespace-nowrap text-[11px] text-navy-400">{formatDate(o.createdAt)}</td>
+                      <td><OrderStatusBadge status={o.status} /></td>
+                      <td className="tnum pr-4 text-right font-semibold text-fc-earth sm:pr-5">{formatNaira(o.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-          <section className="rounded-[2px] border border-fc-cream-200 bg-white p-6"><h2 className="text-lg font-semibold text-navy-900">Summary</h2><dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between"><dt className="text-navy-500">Total Orders</dt><dd className="font-bold text-navy-900">{customer.ordersCount}</dd></div><div className="flex justify-between"><dt className="text-navy-500">Total Spent</dt><dd className="font-bold text-navy-900">{formatNaira(customer.totalSpent)}</dd></div></dl></section>
+        <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <section className="border border-fc-cream-200 bg-white p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Profile</h2>
+            <dl className="mt-3 divide-y divide-navy-100 text-[12px]">
+              {[
+                { label: "Name", value: customer.name },
+                { label: "Email", value: customer.email },
+                { label: "Phone", value: customer.phone || "—" },
+                { label: "Joined", value: formatDate(customer.joinedAt) },
+                { label: "Last order", value: customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "Never" },
+              ].map((row) => (
+                <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-navy-500">{row.label}</dt>
+                  <dd className="truncate text-right font-semibold text-fc-earth">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="border border-fc-cream-200 bg-white p-5">
+            <h2 className="text-[13px] font-bold text-fc-earth">Summary</h2>
+            <dl className="mt-3 space-y-2.5 text-[12px]">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-navy-500">Total orders</dt>
+                <dd className="tnum font-bold text-fc-earth">{customer.ordersCount ?? 0}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-navy-500">Total spent</dt>
+                <dd className="tnum font-bold text-fc-earth">{formatNaira(customer.totalSpent ?? 0)}</dd>
+              </div>
+            </dl>
+          </section>
         </div>
       </div>
     </div>

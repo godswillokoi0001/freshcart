@@ -21,7 +21,7 @@ import { ProductImage } from "@components/shared/ProductImage"
 import { useCart } from "@context/CartContext"
 import { useOrders } from "@context/OrdersContext"
 import { useToast } from "@context/ToastContext"
-import { products } from "@data/products"
+import { productApi } from "@services/api"
 import { formatNaira, formatDate } from "@lib/format"
 import { cn } from "@lib/utils"
 import type { Order, OrderStatus } from "@app-types/index"
@@ -89,17 +89,26 @@ export function OrderDetailPage() {
     )
   }
 
-  const handleReorder = () => {
+  const handleReorder = async () => {
     let count = 0
-    order.items.forEach((item) => {
-      const product = products.find((p) => p.id === item.productId)
-      if (product) {
-        addItem(product, item.quantity)
-        count++
+    for (const item of order.items) {
+      try {
+        const res = await productApi.get(item.productId)
+        const product = res?.product || res
+        if (product?.id) {
+          addItem(product, item.quantity)
+          count++
+        }
+      } catch {
+        // Skip products that are no longer in the catalogue.
       }
-    })
-    success("Items Added", `${count} items from ${order.orderNumber} added to cart.`)
-    navigate("/cart")
+    }
+    if (count > 0) {
+      success("Items added", `${count} item${count !== 1 ? "s" : ""} from ${order.orderNumber} are in your cart.`)
+      navigate("/cart")
+    } else {
+      error("Nothing to reorder", "These products are no longer available.")
+    }
   }
 
   const handleCancel = () => {

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Package } from "lucide-react"
 import { categoryVisual } from "@lib/catalog"
+import { categories } from "@data/categories"
 import { cn } from "@lib/utils"
 
 interface ProductImageProps {
@@ -18,6 +19,9 @@ interface ProductImageProps {
  */
 export function ProductImage({ productName, categoryName = "Groceries", imageUrl, alt, className, size = "md" }: ProductImageProps) {
   const visual = categoryVisual(categoryName)
+  // If a product photo is missing, borrow the aisle's own photograph instead
+  // of showing an icon — the shelf should always look like food.
+  const aisleImage = categories.find((c) => c.name === categoryName)?.imageUrl
   const [imgError, setImgError] = React.useState(false)
   const [loaded, setLoaded] = React.useState(false)
 
@@ -25,6 +29,7 @@ export function ProductImage({ productName, categoryName = "Groceries", imageUrl
     setImgError(false)
     setLoaded(false)
   }, [imageUrl])
+
 
   const initials = productName
     .replace(/[^a-zA-Z0-9 ]/g, "")
@@ -42,7 +47,11 @@ export function ProductImage({ productName, categoryName = "Groceries", imageUrl
     xl: "h-10 w-10",
   }
 
-  const showImage = Boolean(imageUrl) && !imgError
+  // A broken product URL falls back to the aisle photo before we ever show an icon.
+  // If the aisle photo is the same broken URL, fall through to the branded icon.
+  const fallback = aisleImage && aisleImage !== imageUrl ? aisleImage : undefined
+  const src = imageUrl && !imgError ? imageUrl : fallback
+  const showImage = Boolean(src)
 
   return (
     <div
@@ -53,7 +62,7 @@ export function ProductImage({ productName, categoryName = "Groceries", imageUrl
         <>
           {!loaded && <div className="absolute inset-0 animate-pulse bg-navy-100" />}
           <img
-            src={imageUrl}
+            src={src}
             alt={alt ?? productName}
             className={cn(
               "h-full w-full object-cover transition-opacity duration-500",

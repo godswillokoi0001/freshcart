@@ -31,57 +31,52 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
 }
 
 export function AdminReportsPage() {
-  const [revenueData, setRevenueData] = useState<any[]>([])
-  const [ordersData, setOrdersData] = useState<any[]>([])
-  const [topProductsData, setTopProductsData] = useState<any[]>([])
-  const [statusDistributionData, setStatusDistributionData] = useState<any[]>([])
-  const [categoryRevenueData, setCategoryRevenueData] = useState<any[]>([])
-  const [customerGrowthData, setCustomerGrowthData] = useState<any[]>([])
-  const [lowStock, setLowStock] = useState<any[]>([])
+  const { analyticsApi, productApi, adminApi } = useApi()
+  const [revenueData, setRevenueData] = React.useState<any[]>([])
+  const [ordersData, setOrdersData] = React.useState<any[]>([])
+  const [topProductsData, setTopProductsData] = React.useState<any[]>([])
+  const [statusDistributionData, setStatusDistributionData] = React.useState<any[]>([])
+  const [categoryRevenueData, setCategoryRevenueData] = React.useState<any[]>([])
+  const [customerGrowthData, setCustomerGrowthData] = React.useState<any[]>([])
+  const [lowStock, setLowStock] = React.useState<any[]>([])
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
-      try {
-        const [revRes, ordRes, prodRes, statRes, catRes, custRes] = await Promise.all([
-          api.analyticsApi.getRevenue(),
-          api.analyticsApi.getOrders(),
-          api.productApi.list({ limit: 200 }),
-          api.analyticsApi.getStatusDistribution(),
-          api.analyticsApi.getCategoryRevenue(),
-          api.analyticsApi.getCustomerGrowth()
-        ])
-        setRevenueData(revRes.data || [])
-        setOrdersData(ordRes.data || [])
-        setTopProductsData(prodRes.products || [])
-        setStatusDistributionData(statRes.data || [])
-        setCategoryRevenueData(catRes.data || [])
-        setCustomerGrowthData(custRes.data || [])
-        const low = (prodRes.products || []).filter(
-          (p) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK"
-        )
-        setLowStock(low)
-      } catch (err) {
-        console.warn("Admin reports init failed:", err)
+      const results = await Promise.allSettled([
+        analyticsApi.getRevenue(),
+        analyticsApi.getOrders(),
+        adminApi.getDashboard(),
+        analyticsApi.getStatusDistribution(),
+        analyticsApi.getCategoryRevenue(),
+        analyticsApi.getCustomerGrowth(),
+        productApi.list({ status: "ALL", limit: 200 }),
+      ])
+      if (cancelled) return
+      const [revRes, ordRes, dashRes, statRes, catRes, custRes, prodRes] = results
+      if (revRes.status === "fulfilled") setRevenueData((revRes.value as any).data || [])
+      if (ordRes.status === "fulfilled") setOrdersData((ordRes.value as any).data || [])
+      if (dashRes.status === "fulfilled") {
+        setTopProductsData(((dashRes.value as any).topProducts || []).map((p: any) => ({
+          name: p.name,
+          category: p.categoryName || p.brand || "—",
+          unitsSold: p.totalSold || 0,
+          revenue: Number(p.price || 0) * Number(p.totalSold || 0),
+        })))
+      }
+      if (statRes.status === "fulfilled") setStatusDistributionData((statRes.value as any).data || [])
+      if (catRes.status === "fulfilled") setCategoryRevenueData((catRes.value as any).data || [])
+      if (custRes.status === "fulfilled") setCustomerGrowthData((custRes.value as any).data || [])
+      if (prodRes.status === "fulfilled") {
+        const list = (prodRes.value as any).products || []
+        setLowStock(list.filter((p: any) => p.stockStatus === "LOW_STOCK" || p.stockStatus === "OUT_OF_STOCK"))
       }
     }
     init()
-  }, [api])
-
-  React.useEffect(() => {
-    const refetch = async () => {
-      try {
-        const [revRes, ordRes] = await Promise.all([
-          api.analyticsApi.getRevenue(),
-          api.analyticsApi.getOrders()
-        ])
-        setRevenueData(revRes.data || [])
-        setOrdersData(ordRes.data || [])
-      } catch (err) {
-        console.warn("Admin reports re-fetch failed:", err)
-      }
+    return () => {
+      cancelled = true
     }
-    refetch()
-  }, [api])
+  }, [analyticsApi, productApi, adminApi])
 
   const [period, setPeriod] = React.useState<typeof periods[number]>("30d")
   const [type, setType] = React.useState<typeof reportTypes[number]>("revenue")
@@ -156,15 +151,23 @@ export function AdminReportsPage() {
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
               <h2 className="text-[13px] font-bold text-fc-earth">Revenue by category</h2>
-              <DonutChart
-                data={categoryRevenueData.map((c, i) => ({ ...c, color: palette[i % palette.length] }))}
-                size={220}
-                className="mt-4"
-              />
+              {categoryRevenueData.length > 0 ? (
+                <DonutChart
+                  data={categoryRevenueData.map((c, i) => ({ ...c, color: palette[i % palette.length] }))}
+                  size={220}
+                  className="mt-4"
+                />
+              ) : (
+                <p className="py-12 text-center text-[12px] text-fc-smoke">No category sales recorded yet.</p>
+              )}
             </section>
             <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-              <h2 className="text-[13px] font-bold text-fc-earth">Revenue by area</h2>
-              <BarChart data={areasForAnalytics.map((a) => ({ label: a.area, value: a.revenue }))} horizontal color="#2C5A3A" className="mt-4" />
+              <h2 className="text-[13px] font-bold text-fc-earth">Customer growth</h2>
+              {customerGrowthData.length > 0 ? (
+                <BarChart data={customerGrowthData} horizontal color="#2C5A3A" className="mt-4" />
+              ) : (
+                <p className="py-12 text-center text-[12px] text-fc-smoke">No customer sign-ups recorded yet.</p>
+              )}
             </section>
           </div>
         </>
@@ -246,13 +249,8 @@ export function AdminReportsPage() {
             <DonutChart data={statusDistributionData} size={220} className="mt-4" />
           </section>
           <section className="border border-fc-cream-200 bg-white p-4 sm:p-5">
-            <h2 className="text-[13px] font-bold text-fc-earth">Demand by area</h2>
-            <BarChart
-              data={areasForAnalytics.map((a) => ({ label: a.area, value: a.orders }))}
-              horizontal
-              color="#3A6670"
-              className="mt-4"
-            />
+            <h2 className="text-[13px] font-bold text-fc-earth">Order volume</h2>
+            <LineChart data={orders} height={240} className="mt-4" stroke="#3A6670" />
           </section>
         </div>
       )}

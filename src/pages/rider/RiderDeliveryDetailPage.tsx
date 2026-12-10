@@ -30,6 +30,7 @@ import {
 import { useToast } from "@context/ToastContext"
 import { useOrders } from "@context/OrdersContext"
 import { DeliveryStatusBadge } from "@components/shared/StatusBadges"
+import { riderApi } from "@services/api"
 import { formatNaira, formatDate } from "@lib/format"
 import { cn } from "@lib/utils"
 import type { OrderStatus } from "@app-types/index"
@@ -273,7 +274,7 @@ export function RiderDeliveryDetailPage() {
         {/* Visual Map/Route Blueprint */}
         <div className="mt-4 rounded-[2px] border border-navy-200 bg-navy-50 p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-navy-600 mb-2">
-            <span>FreshCart Hub (Ikeja Fulfillment)</span>
+            <span>FreshCart Hub (Owerri Fulfillment)</span>
             <span>{order.address.city} Customer Gate</span>
           </div>
 

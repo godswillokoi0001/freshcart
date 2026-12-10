@@ -167,7 +167,7 @@ export async function seedDatabase() {
         await client.query(
           `INSERT INTO addresses (user_id, label, full_name, phone, line1, line2, city, state, is_default)
            VALUES ('a0000000-0000-0000-0000-000000000004', 'Home', 'Amara Okafor', '+234 803 555 1234',
-                   '14B Adeola Odeku Street', 'Apartment 7C', 'Victoria Island', 'Lagos State', true);`
+                   '14B Wetheral Road', 'Apartment 7C', 'Owerri Municipal', 'Imo State', true);`
         )
       }
       console.log("✅ Seeded demo accounts (SEED_DEMO_DATA enabled).")

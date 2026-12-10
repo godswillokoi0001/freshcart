@@ -16,7 +16,7 @@ interface RawProduct {
 
 const categories = [
   "Rice", "Beans", "Garri", "Grains", "Pasta", "Noodles", "Cooking Oil", "Milk",
-  "Bread", "Eggs", "Meat", "Chicken", "Fish", "Vegetables", "Fruits", "Beverages",
+  "Bread", "Eggs", "Meat", "Chicken", "Fish", "Vegetables", "Fruits",
   "Biscuits", "Cereals", "Cleaning", "Personal Care", "Baby Products", "Household",
 ]
 
@@ -113,15 +113,6 @@ const raw: RawProduct[] = [
   { name: "Pineapple (Whole)", category: "Fruits", brand: "FreshCart Farms", unit: "each", price: 1800, stock: 30, description: "Golden sweet pineapple with deep fragrance. Sliced free on request at pickup." },
   { name: "Watermelon", category: "Fruits", brand: "FreshCart Farms", unit: "whole", price: 3500, compareAt: 4000, stock: 24, description: "Crisp, seedless-friendly watermelon with deep red flesh. Chilled and refreshing." },
   { name: "Mango", category: "Fruits", brand: "FreshCart Farms", unit: "1kg", price: 2600, stock: 27, description: "Sweet, fibreless mangoes in season. Soft, aromatic and juicy." },
-
-  // Beverages
-  { name: "Milo Activ-Go", category: "Beverages", brand: "Milo", unit: "1.8kg", price: 8900, featured: true, stock: 33, description: "The family-size tin of Nigeria's favourite chocolate malt drink. Fortified with vitamins and minerals." },
-  { name: "Milo Sachet Pack", category: "Beverages", brand: "Milo", unit: "20g × 48", price: 2300, stock: 66, description: "48 single-serve Milo sachets. One stick, one cup — no waste." },
-  { name: "Nescafé Classic", category: "Beverages", brand: "Nescafé", unit: "200g jar", price: 4800, stock: 29, description: "Rich, aromatic instant coffee made from carefully roasted beans." },
-  { name: "Coca-Cola", category: "Beverages", brand: "Coca-Cola", unit: "50cl × 12", price: 5400, compareAt: 6000, stock: 41, description: "A crate of chilled 50cl Coke bottles. The classic refreshment for the family." },
-  { name: "Fanta Orange", category: "Beverages", brand: "Fanta", unit: "50cl × 12", price: 5400, stock: 37, description: "Crate of 12 chilled 50cl Fanta Orange bottles. Bright, bubbly and refreshing." },
-  { name: "Chivita 100% Fruit Juice", category: "Beverages", brand: "Chivita", unit: "1L", price: 2900, stock: 25, description: "100% pure fruit juice with no added sugar. Chilled and ready to serve." },
-  { name: "La Casera Apple", category: "Beverages", brand: "La Casera", unit: "50cl × 6", price: 2700, stock: 43, description: "Six bottles of crisp apple-flavoured carbonated drink." },
 
   // Biscuits
   { name: "Digestive Biscuits", category: "Biscuits", brand: "Nasco", unit: "200g", price: 1450, stock: 58, description: "Wholesome wheat digestive biscuits — lightly sweet with a satisfying crunch." },

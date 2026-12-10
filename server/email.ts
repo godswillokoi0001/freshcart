@@ -306,7 +306,7 @@ export async function sendVerificationCodeEmail(
 
         <div style="background-color: #1A1208; padding: 18px 24px; text-align: center;">
           <p style="color: #EDE5D3; font-size: 12px; margin: 0; opacity: 0.7;">
-            © 2026 FreshCart Supermarket. All rights reserved. Lagos, Nigeria.
+            © 2026 FreshCart Supermarket. All rights reserved. Owerri, Imo State, Nigeria.
           </p>
         </div>
       </div>

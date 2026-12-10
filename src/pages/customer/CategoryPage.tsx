@@ -5,33 +5,43 @@ import { CategoryBanner } from "@components/customer/CategoryCard"
 import { ProductGrid } from "@components/customer/ProductCard"
 import { EmptyState } from "@components/ui/EmptyState"
 import { useApi } from "@services/api"
+import { categories } from "@data/categories"
+import { products as catalogProducts } from "@data/products"
 export function CategoryPage() {
-  const { api } = useApi()
+  const { productApi, categoryApi } = useApi()
   const { category } = useParams()
   const [cat, setCat] = React.useState<any>(null)
   const [list, setList] = React.useState<any[]>([])
   const [others, setOthers] = React.useState<any[]>([])
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
       try {
-        // Fetch category by slug from API
-        const catRes = await api.categoryApi.getBySlug(category ?? "")
-        setCat(catRes.category || null)
+        const allCats = await categoryApi.list()
+        const found = (allCats || []).find(
+          (c: any) => c.slug === category || c.id === category
+        )
+        if (cancelled || !found) return
+        setCat(found)
+        setOthers((allCats || []).filter((c: any) => c.id !== found.id).slice(0, 6))
 
-        // Fetch products for this category
-        const prodRes = await api.productApi.list({ categoryId: catRes.category?.id, limit: 200 })
-        setList(prodRes.products || [])
-
-        // Fetch other categories for the continue shopping sidebar
-        const allCatRes = await api.categoryApi.list()
-        setOthers(allCatRes.categories?.filter((c) => c.id !== catRes.category?.id).slice(0, 6) || [])
+        const prodRes = await productApi.list({ category: found.id, limit: 200 })
+        if (!cancelled) setList(prodRes.products || [])
       } catch (err) {
-        console.warn("Category page data fetch failed:", err)
+        console.warn("Category page data fetch failed, using local catalogue:", err)
+        const found = categories.find((c) => c.slug === category || c.id === category)
+        if (cancelled || !found) return
+        setCat(found)
+        setOthers(categories.filter((c) => c.id !== found.id).slice(0, 6))
+        setList(catalogProducts.filter((p) => p.categoryId === found.id))
       }
     }
     init()
-  }, [category, api])
+    return () => {
+      cancelled = true
+    }
+  }, [category, productApi, categoryApi])
 
   if (!cat) {
     return (

@@ -78,7 +78,7 @@ export function RiderLayout() {
         </button>
       </div>
       <p className="mt-1.5 text-[10px] leading-relaxed text-fc-smoke">
-        {isOnline ? "Accepting route dispatches across Lagos." : "Break mode — no new assignments."}
+        {isOnline ? "Accepting route dispatches across Owerri." : "Break mode — no new assignments."}
       </p>
     </div>
   )

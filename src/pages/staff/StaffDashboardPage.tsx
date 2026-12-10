@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom"
+import * as React from "react"
 import { Package, Truck, Clock, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react"
 import { StatCard } from "@components/shared/StatCard"
 import { useOrders } from "@context/OrdersContext"
 import { useAuth } from "@context/AuthContext"
 import { OrderStatusBadge } from "@components/shared/StatusBadges"
+import { useApi } from "@services/api"
+import { formatNaira } from "@lib/format"
 import type { Order } from "@app-types/index"
 
 function Queue({ title, hint, orders, empty }: { title: string; hint: string; orders: Order[]; empty: string }) {
@@ -45,6 +48,15 @@ function Queue({ title, hint, orders, empty }: { title: string; hint: string; or
 export function StaffDashboardPage() {
   const { user } = useAuth()
   const { orders } = useOrders()
+  const { productApi } = useApi()
+  const [products, setProducts] = React.useState<any[]>([])
+
+  React.useEffect(() => {
+    productApi
+      .list({ limit: 200 })
+      .then((res) => setProducts(res.products || []))
+      .catch((err) => console.warn("Staff dashboard stock fetch failed:", err))
+  }, [productApi])
 
   const newOrders = orders.filter((o) => o.status === "PENDING" || o.status === "CONFIRMED")
   const processing = orders.filter((o) => o.status === "PREPARING")

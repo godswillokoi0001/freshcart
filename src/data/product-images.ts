@@ -19,7 +19,7 @@ export const categoryDefaultImages: Record<string, string[]> = {
     "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=800&q=80",
   ],
   Pasta: [
-    "https://images.unsplash.com/photo-1621996346565-e3d5d6281084?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=800&q=80",
   ],
   Noodles: [
@@ -144,7 +144,7 @@ export const productSpecificImages: Record<string, string[]> = {
   ],
   // Pasta & Noodles
   "Golden Penny Spaghetti": [
-    "https://images.unsplash.com/photo-1621996346565-e3d5d6281084?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=800&q=80",
   ],
   "Golden Penny Macaroni": [

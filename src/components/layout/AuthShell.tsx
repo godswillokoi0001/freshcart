@@ -33,7 +33,7 @@ export function AuthShell({ title, subtitle, children, footer, back }: AuthShell
 
           <div className="max-w-[360px]">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-fc-amber">
-              Lagos&rsquo; online supermarket
+              Owerri&rsquo;s online supermarket
             </p>
             <p className="display mt-5 text-fc-cream" style={{ fontSize: "clamp(2.1rem, 3.2vw, 2.9rem)" }}>
               The weekly shop,
@@ -47,7 +47,7 @@ export function AuthShell({ title, subtitle, children, footer, back }: AuthShell
 
             <ul className="mt-8 space-y-3">
               {[
-                { icon: Truck, text: "Same-day delivery across Lagos" },
+                { icon: Truck, text: "Same-day delivery across Owerri" },
                 { icon: Leaf, text: "Produce graded before it ships" },
                 { icon: ShieldCheck, text: "Secure checkout via Paystack" },
               ].map((item) => (
@@ -60,7 +60,7 @@ export function AuthShell({ title, subtitle, children, footer, back }: AuthShell
           </div>
 
           <p className="text-[10px] uppercase tracking-[0.14em] text-fc-cream/30">
-            FreshCart Supermarket · Lagos, Nigeria
+            FreshCart Supermarket · Owerri, Nigeria
           </p>
         </div>
       </aside>

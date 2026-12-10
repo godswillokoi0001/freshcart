@@ -8,6 +8,7 @@ import { useAuth } from "@context/AuthContext"
 import { useOrders } from "@context/OrdersContext"
 import { useCart } from "@context/CartContext"
 import { useToast } from "@context/ToastContext"
+import { useApi } from "@services/api"
 import { formatNaira, formatDate } from "@lib/format"
 import { ProductImage } from "@components/shared/ProductImage"
 import { cn } from "@lib/utils"
@@ -29,6 +30,7 @@ export function OrdersPage() {
   const { orders } = useOrders()
   const { addItem } = useCart()
   const { success } = useToast()
+  const { productApi } = useApi()
   const navigate = useNavigate()
   const [filter, setFilter] = React.useState<Filter>("all")
 
@@ -64,8 +66,8 @@ export function OrdersPage() {
     try {
       let count = 0
       for (const it of orderItems) {
-        const prodRes = await api.productApi.getBySlug(it.productId)
-        const prod = prodRes.product
+        const prodRes = await productApi.get(it.productId)
+        const prod = prodRes?.product || prodRes
         if (prod) { addItem(prod, it.quantity); count++ }
       }
       success("Added to cart", `${count} items from this order are in your basket.`)

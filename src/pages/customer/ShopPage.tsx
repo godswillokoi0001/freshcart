@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Search, SlidersHorizontal, X, PackageSearch, ChevronDown } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Checkbox } from "@components/ui/Checkbox"
@@ -8,6 +8,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose 
 import { EmptyState } from "@components/ui/EmptyState"
 import { ProductGrid } from "@components/customer/ProductCard"
 import { useApi } from "@services/api"
+import { categories as catalogCategories, brands as catalogBrands } from "@data/categories"
+import { products as catalogProducts } from "@data/products"
 import { formatNaira } from "@lib/format"
 import { cn } from "@lib/utils"
 
@@ -32,7 +34,7 @@ function FilterGroup({ title, children }: { title: string; children: React.React
 }
 
 export function ShopPage() {
-  const { api } = useApi()
+  const { productApi, categoryApi, brandApi } = useApi()
   const [params, setParams] = useSearchParams()
   const query = params.get("q") ?? ""
   const categoryFilter = params.getAll("category")
@@ -60,22 +62,28 @@ export function ShopPage() {
     const init = async () => {
       try {
         const [catRes, prodRes, brandRes] = await Promise.all([
-          api.categoryApi.list(),
-          api.productApi.list({ limit: 200 }),
-          api.brandApi.list()
+          categoryApi.list(),
+          productApi.list({ limit: 200 }),
+          brandApi.list()
         ])
-        setCategories(catRes.categories || [])
+        setCategories(catRes || [])
         setProducts(prodRes.products || [])
-        setBrands(brandRes.brands || [])
+        setBrands(brandRes || [])
       } catch (err) {
-        console.warn("Shop page data fetch failed:", err)
+        // The catalogue ships with the app; use it when the API is unreachable
+        // so browsing never dead-ends on an empty shelf.
+        console.warn("Shop page data fetch failed, using local catalogue:", err)
+        setCategories(catalogCategories)
+        setProducts(catalogProducts)
+        setBrands(catalogBrands)
       }
     }
     init()
-  }, [api])
+  }, [productApi, categoryApi, brandApi])
 
   const filtered = React.useMemo(() => {
-    let list = [...products]
+    // Drinks are not part of the current storefront range.
+    let list = products.filter((p) => p.categoryName !== "Beverages")
     if (query) {
       const q = query.toLowerCase()
       list = list.filter(
@@ -101,7 +109,7 @@ export function ShopPage() {
       default: list.sort((a, b) => b.reviewCount - a.reviewCount); break
     }
     return list
-  }, [query, categoryFilter, brandFilter, availability, maxPrice, sort])
+  }, [products, query, categoryFilter, brandFilter, availability, maxPrice, sort])
 
   const activeFilterCount =
     categoryFilter.length + brandFilter.length + (availability !== "all" ? 1 : 0) + (maxPrice < 100000 ? 1 : 0)
@@ -218,7 +226,7 @@ export function ShopPage() {
               </h1>
               <p className="mt-2 text-[13px] text-fc-smoke">
                 {filtered.length} product{filtered.length !== 1 ? "s" : ""}
-                {activeFilterCount > 0 ? " matching your filters" : " across every aisle"} · same-day delivery in Lagos
+                {activeFilterCount > 0 ? " matching your filters" : " across every aisle"} · same-day delivery in Owerri
               </p>
             </div>
 

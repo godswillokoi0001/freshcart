@@ -7,45 +7,67 @@ import { ProductImage } from "@components/shared/ProductImage"
 import { RatingStars } from "@components/shared/RatingStars"
 import { StockStatusBadge } from "@components/shared/StatusBadges"
 import { ReviewCard } from "@components/customer/ReviewCard"
-import { ProductCard } from "@components/customer/ProductCard"
+import { ProductGrid } from "@components/customer/ProductCard"
 import { formatNaira, discountPercent } from "@lib/format"
 import { useCart } from "@context/CartContext"
 import { useWishlist } from "@context/WishlistContext"
+import { useToast } from "@context/ToastContext"
+import { useApi } from "@services/api"
+import { products as catalogProducts, productBySlug, productById } from "@data/products"
 import type { Review } from "@app-types/index"
 import { cn } from "@lib/utils"
 
+const inputClass = "mt-1.5 h-10 w-full border border-navy-300 bg-white px-3 text-[13px] text-fc-earth outline-none transition-colors placeholder:text-navy-400 focus:border-fc-earth"
+
 export function ProductPage() {
   const { product } = useParams()
-  const { api } = useApi()
-  const [productData, setProductData] = useState<any>(null)
-  const [reviewsList, setReviewsList] = useState<Review[]>([])
-  const [related, setRelated] = useState<any[]>([])
+  const { productApi, reviewApi } = useApi()
+  const { success, error } = useToast()
+  const [productData, setProductData] = React.useState<any>(null)
+  const [reviewsList, setReviewsList] = React.useState<Review[]>([])
+  const [related, setRelated] = React.useState<any[]>([])
+  const [selectedImage, setSelectedImage] = React.useState<string>("")
   const [qty, setQty] = React.useState(1)
+  const [showReviewForm, setShowReviewForm] = React.useState(false)
+  const [newReviewName, setNewReviewName] = React.useState("")
+  const [newReviewRating, setNewReviewRating] = React.useState(5)
+  const [newReviewTitle, setNewReviewTitle] = React.useState("")
+  const [newReviewComment, setNewReviewComment] = React.useState("")
+  const [submittingReview, setSubmittingReview] = React.useState(false)
   const { addItem, setQuantity, getQuantity } = useCart()
   const { has, toggle } = useWishlist()
 
   React.useEffect(() => {
+    let cancelled = false
     const init = async () => {
       try {
-        // Fetch product by slug from API
-        const prodRes = await api.productApi.getBySlug(product ?? "")
-        setProductData(prodRes.product || null)
+        const prodRes = await productApi.get(product ?? "")
+        const prod = prodRes?.product || prodRes
+        if (cancelled || !prod) return
+        setProductData(prod)
+        setSelectedImage(prod.imageUrl || "")
+        setReviewsList(prod.reviews || [])
 
-        // Fetch reviews for this product
-        const revRes = await api.reviewApi.listByProduct(prodRes.product?.id || "")
-        setReviewsList(revRes.reviews || [])
-
-        // Fetch related products from same category
-        if (prodRes.product?.categoryId) {
-          const relRes = await api.productApi.list({ categoryId: prodRes.product.categoryId, limit: 5 })
-          setRelated(relRes.products || [])
+        if (prod.categoryId) {
+          const relRes = await productApi.list({ category: prod.categoryId, limit: 6 })
+          if (!cancelled) {
+            setRelated((relRes.products || []).filter((p: any) => p.id !== prod.id).slice(0, 5))
+          }
         }
       } catch (err) {
-        console.warn("Product page data fetch failed:", err)
+        console.warn("Product page data fetch failed, using local catalogue:", err)
+        const local = productBySlug(product ?? "") || productById(product ?? "")
+        if (cancelled || !local) return
+        setProductData(local)
+        setSelectedImage(local.imageUrl || "")
+        setRelated(catalogProducts.filter((p) => p.categoryId === local.categoryId && p.id !== local.id).slice(0, 4))
       }
     }
     init()
-  }, [product, api])
+    return () => {
+      cancelled = true
+    }
+  }, [product, productApi])
 
   const data = productData
 
@@ -66,26 +88,27 @@ export function ProductPage() {
   const outOfStock = data.stockStatus === "OUT_OF_STOCK"
   const inCartQty = getQuantity(data.id)
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newReviewTitle.trim() || !newReviewComment.trim()) return
-
-    const newRev: Review = {
-      id: `rev-${Date.now()}`,
-      productId: data.id,
-      customerName: newReviewName.trim() || "Verified FreshCart Shopper",
-      rating: newReviewRating,
-      title: newReviewTitle.trim(),
-      comment: newReviewComment.trim(),
-      date: new Date().toISOString().split("T")[0],
-      verifiedPurchase: true,
-      helpfulCount: 0,
+    setSubmittingReview(true)
+    try {
+      const created = await reviewApi.submit({
+        productId: data.id,
+        rating: newReviewRating,
+        title: newReviewTitle.trim(),
+        comment: newReviewComment.trim(),
+      })
+      setReviewsList([created, ...reviewsList])
+      setNewReviewTitle("")
+      setNewReviewComment("")
+      setShowReviewForm(false)
+      success("Review published", "Thank you for sharing your experience.")
+    } catch (err: any) {
+      error("Review not published", err.message || "Only customers who received this product can review it.")
+    } finally {
+      setSubmittingReview(false)
     }
-
-    setReviewsList([newRev, ...reviewsList])
-    setNewReviewTitle("")
-    setNewReviewComment("")
-    setShowReviewForm(false)
   }
 
   const galleryImages = data.images && data.images.length > 0 ? data.images : [data.imageUrl]
@@ -245,7 +268,7 @@ export function ProductPage() {
 
           <div className="mt-7 divide-y divide-fc-cream-200 border-t border-fc-cream-200">
             {[
-              { icon: Truck, title: "Same-day delivery", copy: "Order before 2 PM, Monday to Saturday, across Lagos." },
+              { icon: Truck, title: "Same-day delivery", copy: "Order before 2 PM, Monday to Saturday, across Owerri." },
               { icon: RotateCcw, title: "Freshness guarantee", copy: "Not up to standard? We replace or refund at the door." },
               { icon: ShieldCheck, title: "Secure payment", copy: "Card, bank transfer, or cash on delivery." },
             ].map((row) => (
@@ -285,8 +308,8 @@ export function ProductPage() {
             <div>
               <h3 className="text-[13px] font-bold text-fc-earth">Delivery</h3>
               <p className="mt-1.5">
-                We deliver across Lagos daily with express (two-hour) and scheduled windows.
-                Orders above ₦50,000 qualify for free standard delivery.
+                We deliver across Owerri daily with express (two-hour) and scheduled windows.
+                Orders above ₦100,000 qualify for free standard delivery.
               </p>
             </div>
             <div>
@@ -333,6 +356,7 @@ export function ProductPage() {
                         value={newReviewName}
                         onChange={(e) => setNewReviewName(e.target.value)}
                         className={inputClass}
+                        readOnly
                       />
                     </div>
                     <div>
@@ -378,9 +402,10 @@ export function ProductPage() {
                   <div className="mt-4 flex justify-end">
                     <button
                       type="submit"
-                      className="bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800"
+                      disabled={submittingReview}
+                      className="bg-fc-earth px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-fc-cream transition-colors hover:bg-fc-earth-800 disabled:opacity-50"
                     >
-                      Submit review
+                      {submittingReview ? "Publishing…" : "Submit review"}
                     </button>
                   </div>
                 </form>
@@ -415,11 +440,7 @@ export function ProductPage() {
               All {data.categoryName}
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-px border border-fc-cream-200 bg-fc-cream-200 sm:grid-cols-3 lg:grid-cols-5">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <ProductGrid products={related} className="lg:grid-cols-4" />
         </section>
       )}
     </div>

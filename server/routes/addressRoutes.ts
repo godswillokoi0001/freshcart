@@ -56,8 +56,8 @@ addressRouter.post("/", authenticateToken, async (req: Request, res: Response) =
         String(phone).trim(),
         String(line1).trim(),
         line2 ? String(line2).trim() : null,
-        city || "Lagos",
-        state || "Lagos State",
+        city || "Owerri",
+        state || "Imo State",
         shouldBeDefault,
       ]
     )

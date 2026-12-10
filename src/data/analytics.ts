@@ -80,10 +80,10 @@ export const customerGrowth = [
 ]
 
 export const areasForAnalytics = [
-  { area: "Ikeja", orders: 142, revenue: 1240000 },
-  { area: "Victoria Island", orders: 98, revenue: 1610000 },
-  { area: "Lekki", orders: 87, revenue: 1435000 },
-  { area: "Yaba", orders: 64, revenue: 687000 },
-  { area: "Surulere", orders: 51, revenue: 512000 },
-  { area: "Ikoyi", orders: 43, revenue: 798000 },
+  { area: "Owerri Municipal", orders: 142, revenue: 1240000 },
+  { area: "New Owerri", orders: 98, revenue: 1610000 },
+  { area: "Aladinma", orders: 87, revenue: 1435000 },
+  { area: "Ikenegbu", orders: 64, revenue: 687000 },
+  { area: "Orji", orders: 51, revenue: 512000 },
+  { area: "GRA Owerri", orders: 43, revenue: 798000 },
 ]

@@ -4,22 +4,23 @@ import { Lock, Eye, EyeOff, AlertCircle } from "lucide-react"
 import { Button } from "@components/ui/Button"
 import { Input } from "@components/ui/Input"
 import { Label } from "@components/ui/Label"
-import { useAuth } from "@context/AuthContext"
 import { useToast } from "@context/ToastContext"
 import { AuthShell } from "@components/layout/AuthShell"
+import { authApi } from "@services/api"
 import { cn } from "@lib/utils"
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
-  const { signIn } = useAuth()
-  const { success } = useToast()
-  const token = new URLSearchParams(window.location.search).get("token")
+  const { success, error } = useToast()
+  const params = new URLSearchParams(window.location.search)
+  const token = params.get("token")
+  const email = params.get("email") || ""
   const [form, setForm] = React.useState({ password: "", confirm: "" })
   const [showPassword, setShowPassword] = React.useState(false)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [loading, setLoading] = React.useState(false)
 
-  if (!token) {
+  if (!token || !email) {
     return (
       <AuthShell title="This link has expired" subtitle="Password reset links are single-use and time limited.">
         <div className="border border-fc-cream-200 bg-white p-6 text-center">
@@ -50,11 +51,15 @@ export function ResetPasswordPage() {
     e.preventDefault()
     if (!validate()) return
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 800))
-    signIn("customer", "Amaka Obi")
-    setLoading(false)
-    success("Password reset", "You can now sign in with your new password.")
-    navigate("/sign-in")
+    try {
+      await authApi.resetPasswordWithCode({ email, code: token, newPassword: form.password })
+      success("Password reset", "You can now sign in with your new password.")
+      navigate("/sign-in")
+    } catch (err: any) {
+      error("Reset failed", err.message || "This reset link is invalid or has expired.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (

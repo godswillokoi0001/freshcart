@@ -472,6 +472,7 @@ export const adminApi = {
   getStaff: () => apiFetch<any[]>("/admin/staff"),
   getRiders: () => apiFetch<any[]>("/admin/riders"),
   getAuditLogs: () => apiFetch<any[]>("/admin/audit-logs"),
+  getReviews: () => apiFetch<{ reviews: any[] }>("/admin/analytics/reviews"),
 }
 
 // ---------------- ANALYTICS API ----------------

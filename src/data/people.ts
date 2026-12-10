@@ -23,7 +23,7 @@ export const availableRiders = riders.filter((r) => r.status === "AVAILABLE")
 export const deliveries: Delivery[] = [
   {
     id: "del-1", orderId: "FC-10234", customerName: "Amaka Obi", customerPhone: "+234 803 555 1234",
-    address: "14B Adeola Odeku Street, Apartment 7C, Victoria Island", area: "Victoria Island",
+    address: "14B Wetheral Road, Apartment 7C, New Owerri", area: "New Owerri",
     itemsCount: 7, deliveryFee: 1500, status: "OUT_FOR_DELIVERY",
     assignedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
     deliveryNotes: "Please call when you reach the gate.",
@@ -31,40 +31,40 @@ export const deliveries: Delivery[] = [
   },
   {
     id: "del-2", orderId: "FC-10236", customerName: "Tunde Bakare", customerPhone: "+234 802 444 5555",
-    address: "22 Toyin Street, Ikeja", area: "Ikeja",
+    address: "22 Wetheral Road, Owerri Municipal", area: "Owerri Municipal",
     itemsCount: 12, deliveryFee: 2000, status: "UNASSIGNED",
     deliveryNotes: "Leave with the security desk if I'm not around.",
   },
   {
     id: "del-3", orderId: "FC-10237", customerName: "Ngozi Eze", customerPhone: "+234 808 123 4567",
-    address: "5b Adeniyi Jones Avenue, Ikeja", area: "Ikeja",
+    address: "5b Royce Road, Owerri Municipal", area: "Owerri Municipal",
     itemsCount: 4, deliveryFee: 1800, status: "UNASSIGNED",
     deliveryNotes: "Third floor, use the back staircase.",
   },
   {
     id: "del-4", orderId: "FC-10231", customerName: "Emeka Obi", customerPhone: "+234 803 987 6543",
-    address: "8 Ramat Crescent, Ogudu GRA", area: "Ogudu",
+    address: "8 Ramat Crescent, Naze GRA", area: "Naze",
     itemsCount: 9, deliveryFee: 1800, status: "PICKED_UP",
     assignedAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
     riderId: "rider-5",
   },
   {
     id: "del-5", orderId: "FC-10233", customerName: "Halima Yusuf", customerPhone: "+234 806 555 7777",
-    address: "3 Abbas Close, Surulere", area: "Surulere",
+    address: "3 Okigwe Road, Orji", area: "Orji",
     itemsCount: 6, deliveryFee: 1500, status: "OUT_FOR_DELIVERY",
     assignedAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
     riderId: "rider-2",
   },
   {
     id: "del-6", orderId: "FC-10229", customerName: "Sola Adeleke", customerPhone: "+234 809 222 3333",
-    address: "17 Ojora Road, Ikoyi", area: "Ikoyi",
+    address: "17 Ojora Road, GRA Owerri", area: "GRA Owerri",
     itemsCount: 14, deliveryFee: 2200, status: "DELIVERED",
     assignedAt: new Date(Date.now() - 9 * 3600 * 1000).toISOString(),
     riderId: "rider-3",
   },
   {
     id: "del-7", orderId: "FC-10230", customerName: "Blessing Ijeoma", customerPhone: "+234 805 111 9999",
-    address: "40 Awolowo Road, Ikoyi", area: "Ikoyi",
+    address: "40 Awolowo Road, GRA Owerri", area: "GRA Owerri",
     itemsCount: 5, deliveryFee: 2000, status: "DELIVERED",
     assignedAt: new Date(Date.now() - 11 * 3600 * 1000).toISOString(),
     riderId: "rider-1",
@@ -82,12 +82,12 @@ export const riderEarnings: EarningsRecord[] = [
 ]
 
 export const riderHistory: Delivery[] = [
-  { id: "h1", orderId: "FC-10229", customerName: "Sola Adeleke", customerPhone: "+234 809 222 3333", address: "17 Ojora Road, Ikoyi", area: "Ikoyi", itemsCount: 14, deliveryFee: 1400, status: "DELIVERED", assignedAt: "2026-08-31T09:12:00Z", riderId: "rider-1" },
-  { id: "h2", orderId: "FC-10230", customerName: "Blessing Ijeoma", customerPhone: "+234 805 111 9999", address: "40 Awolowo Road, Ikoyi", area: "Ikoyi", itemsCount: 5, deliveryFee: 1400, status: "DELIVERED", assignedAt: "2026-08-31T10:40:00Z", riderId: "rider-1" },
-  { id: "h3", orderId: "FC-10226", customerName: "Emeka Obi", customerPhone: "+234 803 987 6543", address: "8 Ramat Crescent, Ogudu GRA", area: "Ogudu", itemsCount: 9, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T12:05:00Z", riderId: "rider-1" },
-  { id: "h4", orderId: "FC-10224", customerName: "Tunde Bakare", customerPhone: "+234 802 444 5555", address: "22 Toyin Street, Ikeja", area: "Ikeja", itemsCount: 12, deliveryFee: 1500, status: "DELIVERED", assignedAt: "2026-08-31T13:32:00Z", riderId: "rider-1" },
-  { id: "h5", orderId: "FC-10221", customerName: "Grace Okonkwo", customerPhone: "+234 807 888 1212", address: "12 Awolowo Way, Ikeja", area: "Ikeja", itemsCount: 7, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T15:10:00Z", riderId: "rider-1" },
-  { id: "h6", orderId: "FC-10218", customerName: "Kelechi Amadi", customerPhone: "+234 806 343 5656", address: "9 Palmer Street, Yaba", area: "Yaba", itemsCount: 4, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T16:48:00Z", riderId: "rider-1" },
+  { id: "h1", orderId: "FC-10229", customerName: "Sola Adeleke", customerPhone: "+234 809 222 3333", address: "17 Ojora Road, GRA Owerri", area: "GRA Owerri", itemsCount: 14, deliveryFee: 1400, status: "DELIVERED", assignedAt: "2026-08-31T09:12:00Z", riderId: "rider-1" },
+  { id: "h2", orderId: "FC-10230", customerName: "Blessing Ijeoma", customerPhone: "+234 805 111 9999", address: "40 Awolowo Road, GRA Owerri", area: "GRA Owerri", itemsCount: 5, deliveryFee: 1400, status: "DELIVERED", assignedAt: "2026-08-31T10:40:00Z", riderId: "rider-1" },
+  { id: "h3", orderId: "FC-10226", customerName: "Emeka Obi", customerPhone: "+234 803 987 6543", address: "8 Ramat Crescent, Naze GRA", area: "Naze", itemsCount: 9, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T12:05:00Z", riderId: "rider-1" },
+  { id: "h4", orderId: "FC-10224", customerName: "Tunde Bakare", customerPhone: "+234 802 444 5555", address: "22 Wetheral Road, Owerri Municipal", area: "Owerri Municipal", itemsCount: 12, deliveryFee: 1500, status: "DELIVERED", assignedAt: "2026-08-31T13:32:00Z", riderId: "rider-1" },
+  { id: "h5", orderId: "FC-10221", customerName: "Grace Okonkwo", customerPhone: "+234 807 888 1212", address: "12 Douglas Road, Owerri Municipal", area: "Owerri Municipal", itemsCount: 7, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T15:10:00Z", riderId: "rider-1" },
+  { id: "h6", orderId: "FC-10218", customerName: "Kelechi Amadi", customerPhone: "+234 806 343 5656", address: "9 Tetlow Road, Ikenegbu", area: "Ikenegbu", itemsCount: 4, deliveryFee: 1300, status: "DELIVERED", assignedAt: "2026-08-31T16:48:00Z", riderId: "rider-1" },
 ]
 
 export const supportTickets: SupportTicket[] = [
