@@ -1,58 +1,98 @@
-import { Shield, User, Users, Settings, Check, ChevronRight, ChevronLeft } from "lucide-react"
+import * as React from "react"
+import { Check } from "lucide-react"
 import { Badge } from "@components/ui/Badge"
+import { Button } from "@components/ui/Button"
+import { InkPanel } from "@components/shared/InkPanel"
 import { permissionMatrix } from "@data/admin"
-import { cn } from "@lib/utils"
+
+const permissions = permissionMatrix[0]?.permissions ?? []
 
 export function SuperAdminPermissionsPage() {
+  const [draft, setDraft] = React.useState<string[]>([])
+
+  const toggle = (permission: string) =>
+    setDraft((prev) => (prev.includes(permission) ? prev.filter((p) => p !== permission) : [...prev, permission]))
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-white">Permissions Management</h1>
-        <p className="mt-1 text-sm text-navy-400">Manage role-based access control for the platform.</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-fc-amber">Access control</p>
+        <h1 className="mt-2 text-[20px] font-bold tracking-tight text-white sm:text-[24px]">Permissions</h1>
+        <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-navy-400">
+          What each role can reach. Read down a column to see a role's reach, across a row to see who owns a capability.
+        </p>
       </div>
 
-      <div className="rounded-[2px] border border-navy-800 bg-navy-950 p-6">
-        <h2 className="text-lg font-semibold text-white">Role Permissions Matrix</h2>
-        <p className="mt-1 text-sm text-navy-400">Define what each role can access in the system.</p>
-
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full">
+      <InkPanel title="Role matrix" hint="Effective permissions, as enforced by the API" flush>
+        <div className="overflow-x-auto">
+          <table className="ink-table min-w-[640px]">
             <thead>
-              <tr className="text-left text-sm font-semibold text-navy-300 border-b border-navy-800">
-                <th className="p-3 w-32">Permission</th>
-                {permissionMatrix.map(r => (
-                  <th key={r.role} className="p-3 text-center"><Badge variant="default">{r.role}</Badge></th>
+              <tr>
+                <th className="pl-5">Permission</th>
+                {permissionMatrix.map((r) => (
+                  <th key={r.role} className="text-center">
+                    <Badge variant="outline" className="border-navy-700 bg-white/5 text-navy-200">
+                      {r.role.replace("_", " ")}
+                    </Badge>
+                  </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-800">
-              {permissionMatrix[0].permissions.map((perm, i) => (
-                <tr key={perm} className="hover:bg-navy-900/50">
-                  <td className="p-3 font-medium text-navy-300">{perm}</td>
-                  {permissionMatrix.map(r => (
-                    <td key={r.role} className="p-3 text-center">
-                      <Badge variant={r.permissions.includes(perm) ? "success" : "default"}>{r.permissions.includes(perm) ? "✓" : "✗"}</Badge>
-                    </td>
-                  ))}
+            <tbody>
+              {permissions.map((perm) => (
+                <tr key={perm}>
+                  <td className="pl-5 font-medium text-white">{perm}</td>
+                  {permissionMatrix.map((r) => {
+                    const granted = r.permissions.includes(perm)
+                    return (
+                      <td key={r.role} className="text-center">
+                        {granted ? (
+                          <Check className="mx-auto h-3.5 w-3.5 text-fc-amber" strokeWidth={2.5} aria-label="Granted" />
+                        ) : (
+                          <span className="text-navy-600" aria-label="Not granted">—</span>
+                        )}
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      </InkPanel>
 
-      <div className="rounded-[2px] border border-navy-800 bg-navy-950 p-6">
-        <h2 className="text-lg font-semibold text-white">Custom Role Builder</h2>
-        <p className="mt-1 text-sm text-navy-400">Create custom roles with specific permissions.</p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {permissionMatrix[0].permissions.map(perm => (
-            <label key={perm} className="flex items-center gap-2 p-3 rounded-[2px] border border-navy-800 hover:bg-navy-900 cursor-pointer">
-              <input type="checkbox" className="h-4 w-4 rounded border-navy-600 text-fresh-500 focus:ring-fresh-500" />
-              <span className="text-sm text-white">{perm}</span>
-            </label>
-          ))}
+      <InkPanel title="Custom role draft" hint="Pick the capabilities this role should hold">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {permissions.map((perm) => {
+            const checked = draft.includes(perm)
+            return (
+              <label
+                key={perm}
+                className={`flex cursor-pointer items-center gap-2.5 border px-3 py-2.5 transition-colors ${
+                  checked ? "border-fc-amber/50 bg-white/[0.04]" : "border-navy-800 hover:border-navy-700"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggle(perm)}
+                  className="h-3.5 w-3.5 accent-fc-amber"
+                />
+                <span className="text-[12px] text-white">{perm}</span>
+              </label>
+            )
+          })}
         </div>
-      </div>
+        <p className="mt-4 text-[11px] text-navy-500">
+          {draft.length === 0 ? "No capabilities selected." : `${draft.length} of ${permissions.length} capabilities selected.`}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button disabled={draft.length === 0}>Create role</Button>
+          <Button variant="outline" className="border-navy-700 text-navy-300" onClick={() => setDraft([])} disabled={draft.length === 0}>
+            Clear selection
+          </Button>
+        </div>
+      </InkPanel>
     </div>
   )
 }

@@ -18,6 +18,7 @@ import { RealtimeOrderTracker } from "@components/customer/RealtimeOrderTracker"
 import { CheckoutSummary } from "@components/customer/CheckoutSummary"
 import { OrderStatusBadge, PaymentStatusBadge } from "@components/shared/StatusBadges"
 import { ProductImage } from "@components/shared/ProductImage"
+import { PageHeader } from "@components/shared/PageHeader"
 import { useCart } from "@context/CartContext"
 import { useOrders } from "@context/OrdersContext"
 import { useToast } from "@context/ToastContext"
@@ -137,38 +138,28 @@ export function OrderDetailPage() {
 
   return (
     <div>
-      <header className="border-b border-fc-cream-200 bg-fc-cream">
-        <div className="container py-6 sm:py-8">
-          <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-navy-500" aria-label="Breadcrumb">
-            <Link to="/" className="hover:text-fc-earth">Home</Link>
-            <ChevronRight className="h-3 w-3 text-navy-300" />
-            <Link to="/orders" className="hover:text-fc-earth">Orders</Link>
-            <ChevronRight className="h-3 w-3 text-navy-300" />
-            <span className="font-semibold text-fc-earth">{order.orderNumber}</span>
-          </nav>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-[22px] font-bold tracking-tight text-fc-earth sm:text-[26px]">{order.orderNumber}</h1>
-                <OrderStatusBadge status={order.status} />
-              </div>
-              <p className="mt-1.5 text-[11px] text-fc-smoke">
-                Placed {formatDate(order.createdAt)} · Delivery {order.deliverySlot}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
-                <Button variant="outline" size="sm" onClick={handleCancel}>
-                  <XCircle className="h-3.5 w-3.5 text-danger-500" /> Cancel order
-                </Button>
-              )}
-              <Button size="sm" onClick={handleReorder}>
-                <RotateCcw className="h-3.5 w-3.5" /> Re-order
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-2.5">
+            {order.orderNumber}
+            <OrderStatusBadge status={order.status} />
+          </span>
+        }
+        description={`Placed ${formatDate(order.createdAt)} · Delivery ${order.deliverySlot}`}
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "Orders", to: "/orders" }, { label: order.orderNumber }]}
+        actions={
+          <>
+            {order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
+              <Button variant="outline" size="sm" onClick={handleCancel}>
+                <XCircle className="h-3.5 w-3.5 text-danger-500" /> Cancel order
               </Button>
-            </div>
-          </div>
-        </div>
-      </header>
+            )}
+            <Button size="sm" onClick={handleReorder}>
+              <RotateCcw className="h-3.5 w-3.5" /> Re-order
+            </Button>
+          </>
+        }
+      />
 
       <div className="container grid gap-7 py-7 lg:grid-cols-[1fr_360px]">
         {/* Main tracking & items column */}

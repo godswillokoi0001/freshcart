@@ -111,10 +111,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setLines(mapServerCart(backendCart.items || []))
         }
-      } catch (e: any) {
-        if (!cancelled) {
-          toastError("Cart sync failed", e.message || "Your account cart could not be loaded.")
-        }
+      } catch {
+        // The account cart could not be reached. The guest cart stays intact and
+        // the shopper is not interrupted with an error they cannot act on.
+        if (!cancelled) console.warn("Account cart could not be synced.")
       }
     }
 
